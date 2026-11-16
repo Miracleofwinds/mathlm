@@ -1,0 +1,34 @@
+# Stage 4: on-policy distillation from a local Qwen3.5-4B teacher (9B / 27B teachers only fit on NSCC).
+# 16 student samples/step x up to 512 new tokens. Teacher Qwen3.5-4B in bf16 is under the repo's 8.7 GiB
+# (AutoModelForCausalLM loads the text model only, no vision tower); student 150M fp32 + Adam ~2.4 GB.
+# That is an estimate: check peak memory on the first run.
+out_dir: out/opd_100m
+student: out/sft_100m/hf
+teacher: Qwen/Qwen3.5-4B
+prompts_jsonl: data/sft/prompts_train.jsonl
+offpolicy_jsonl: ""
+on_policy_fraction: 1.0
+steps: 500
+prompts_per_step: 8
+samples_per_prompt: 2
+max_prompt_len: 512
+max_new_tokens: 512
+temperature: 1.0
+top_p: 1.0
+divergence: reverse_kl
+jsd_beta: 0.5
+kd_temperature: 1.0
+lr: 2.0e-5
+min_lr_ratio: 0.1
+warmup_steps: 20
+weight_decay: 0.0
+grad_clip: 1.0
+micro_batch_size: 4
+loss_chunk: 512
+teacher_dtype: bf16
+log_interval: 1
+save_interval: 100
+device: auto
+dtype: auto
+seed: 0
+wandb: false

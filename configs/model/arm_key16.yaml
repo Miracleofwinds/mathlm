@@ -1,0 +1,14 @@
+# Small retraining arm: arm_stock with key dims cut to 1/4, the same cut as the main student.
+arch: qwen3_5
+vocab_size: 101760
+hidden_size: 512
+intermediate_size: 1792
+num_hidden_layers: 12
+num_attention_heads: 4
+num_key_value_heads: 2
+head_dim: 256
+linear_num_key_heads: 16
+linear_num_value_heads: 16
+linear_key_head_dim: 16
+linear_value_head_dim: 64
+precision: bf16

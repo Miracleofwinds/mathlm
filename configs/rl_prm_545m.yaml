@@ -1,0 +1,36 @@
+# GRPO from midtrain3 with Qwen3.5-9B as the step judge (mathlm/train/rl.py, mathlm/train/rl_judge.py): a 100-step test on
+# one Colab G4 (RTX PRO 6000, 96 GB), run by scripts/colab_rl_start.py. The control is the same with judge_mode=off.
+out_dir: out/rl_prm_545m
+model: out/midtrain3_545m/hf
+problems: data/pool/stage2.jsonl     # 100,000 problems no corpus used (13-gram decontaminated against GSM8K and MATH-500)
+dev: data/pool/dev.jsonl
+dev_rows: 500
+steps: 100
+prompts_per_step: 32
+samples_per_prompt: 8
+temperature: 1.0
+max_new_tokens: 2048
+max_prompt_tokens: 512
+lr: 1.0e-6
+warmup_steps: 5
+weight_decay: 0.0
+grad_clip: 1.0
+micro_batch_tokens: 12288
+norm_tokens: 1024
+tis_cap: 2.0
+reward_invalid: -0.2
+judge: Qwen/Qwen3.5-9B
+judge_mode: first_error
+judge_threshold: 0.5
+flag_penalty: 0.5
+error_penalty: 0.1
+judge_batch_tokens: 32768
+max_steps_judged: 24
+vllm_gpu_mem: 0.25
+vllm_max_seqs: 512
+vllm_eager: true
+eval_interval: 25
+save_interval: 50
+sample_interval: 25
+grade_workers: 16
+seed: 0

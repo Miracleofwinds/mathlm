@@ -1,0 +1,22 @@
+# Stage 3: SFT on teacher-written solutions (data/sft/train.jsonl from gen_teacher_solutions.py).
+out_dir: out/sft_100m
+model: out/midtrain_100m/hf
+train_jsonl: data/sft/train.jsonl
+val_jsonl: data/sft/val.jsonl
+epochs: 2
+max_len: 1536
+micro_batch_size: 8
+grad_accum: 2
+lr: 1.0e-4
+min_lr_ratio: 0.1
+warmup_frac: 0.03
+weight_decay: 0.0
+grad_clip: 1.0
+log_interval: 10
+eval_interval: 200
+eval_rows: 160
+loss_chunk: 1024
+device: auto
+dtype: auto
+seed: 0
+wandb: false

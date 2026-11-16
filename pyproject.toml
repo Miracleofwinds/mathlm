@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mathlm"
+version = "0.1.0"
+description = "A 564M math language model trained from scratch: pretraining, midtraining on teacher-written solutions, distillation, GRPO and targeted SFT"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.5", "transformers>=4.51", "datasets>=3.0", "safetensors", "huggingface_hub", "pyyaml", "tqdm", "numpy", "math-verify"]
+
+[tool.setuptools.packages.find]
+include = ["mathlm*"]

@@ -1,0 +1,35 @@
+# The fix set (README, "纠错集"; mathlm/data/fixset.py): B1's guided arm at step 500 answers the stage2 problems no run has
+# trained on, greedily as it is evaluated; what it gets wrong is answered again 4 times at temperature 1, its greedy loops
+# are continued from where they began, and the teacher writes for the problems it cannot answer at all. The build stage
+# makes two arms' SFT rows: "self" (its own right answers: replay, self, loop) and "all" (plus the teacher's), trained by
+# configs/sft_fix_self_545m.yaml and configs/sft_fix_all_545m.yaml. One Colab G4 (scripts/colab_fix_watch.sh), about 5-6 h.
+out_dir: out/fix_545m
+student: out/rl_b1g_545m/hf
+student_config: bf16_s16
+teacher: Qwen/Qwen3.5-4B
+teacher_config: fp8_s16
+problems: data/pool/stage2.jsonl
+order_seed: 1
+start: 22000            # the 6-hour run used positions 0-4,748 and B1 5,000-21,859 (rl.py's order, prompts over 512 skipped)
+end: -1200              # B0's held-out problems, the last 1,200 of the order, stay out
+heldout: 1200
+max_prompt_tokens: 512
+greedy_tokens: 3584     # the final evaluations' limit
+sample_tokens: 2048     # the RL runs' limit
+samples: 4
+sample_temperature: 1.0
+sample_top_p: 1.0
+loop_repeats: 3
+loop_tries: 8
+min_room: 256
+teacher_n: 2
+teacher_temperature: 0.7
+teacher_top_p: 0.95
+teacher_tokens: 2048
+max_model_len: 4096
+gpu_mem: 0.90
+shard_size: 20000
+replay: 1.0             # as many replay rows (greedy right) as self rows
+val_rows: 200
+probe_rows: 1000
+seed: 0

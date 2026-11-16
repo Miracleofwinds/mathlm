@@ -1,0 +1,15 @@
+#!/bin/bash
+# One small retraining arm on one A100. Submitted by scripts/nscc_arms.sh, which sets NAME, MODEL and SEED.
+#PBS -q normal
+#PBS -l select=1:ncpus=16:ngpus=1:mem=110gb
+#PBS -l walltime=16:00:00
+#PBS -j oe
+module load python/3.11.7-gcc11     # the Python the venv was built with, see scripts/nscc_setup.sh
+set -euo pipefail
+cd "$PBS_O_WORKDIR"
+MATHLM_HOME=${MATHLM_HOME:-$(dirname "$PBS_O_WORKDIR")}     # the venv and HF cache sit next to the repo, see scripts/nscc_setup.sh
+source "$MATHLM_HOME/venv/bin/activate"
+export HF_HOME="$MATHLM_HOME/hf" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+python scripts/require_gpu.py || exit 1
+python -m mathlm.train.pretrain configs/arms/pretrain.yaml --set "model=configs/model/$MODEL.yaml" --set "out_dir=out/$NAME" --set "seed=$SEED"

@@ -1,0 +1,19 @@
+out_dir: out/smoke/pretrain
+model: configs/model/smoke.yaml
+data_dir: data/smoke
+mixture: {fineweb_edu: 0.7, finemath: 0.3}
+seq_len: 128
+micro_batch_size: 4
+grad_accum: 2
+total_tokens: 40960
+lr: 1.0e-3
+warmup_steps: 5
+decay_start_frac: 1.0
+eval_interval: 20
+eval_batches: 2
+save_interval: 20
+sample_at_eval: true
+tokenizer: Qwen/Qwen3.5-0.8B
+compile: false
+device: cpu
+loss_chunk: 256

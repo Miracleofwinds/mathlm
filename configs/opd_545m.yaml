@@ -1,0 +1,35 @@
+# Last stage: on-policy distillation of the main student. opd.py cannot run this yet:
+#   it asserts that student and teacher share a tokenizer, so it still has to use mathlm/vocab.py to read the teacher at the student's kept rows
+#   the teacher still gets the student's prompt, in thinking mode (see gen_teacher_solutions.py for the template it should use)
+#   it runs student and teacher on one GPU, which should fit Qwen3.5-9B (about 18 GiB) but not a 27B teacher (about 54 GiB)
+# lr keeps the 100M recipe's ratio to the SFT lr, a fifth of it. Nothing here has run at this size.
+out_dir: out/opd_545m
+student: out/sft_c_545m/hf
+teacher: Qwen/Qwen3.5-9B
+prompts_jsonl: data/sft/prompts_train.jsonl
+offpolicy_jsonl: ""
+on_policy_fraction: 1.0
+steps: 500
+prompts_per_step: 8
+samples_per_prompt: 2
+max_prompt_len: 512
+max_new_tokens: 512
+temperature: 1.0
+top_p: 1.0
+divergence: reverse_kl
+jsd_beta: 0.5
+kd_temperature: 1.0
+lr: 8.0e-6
+min_lr_ratio: 0.1
+warmup_steps: 20
+weight_decay: 0.0
+grad_clip: 1.0
+micro_batch_size: 4
+loss_chunk: 512
+teacher_dtype: bf16
+log_interval: 1
+save_interval: 100
+device: auto
+dtype: auto
+seed: 0
+wandb: false

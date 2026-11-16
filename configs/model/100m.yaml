@@ -1,0 +1,16 @@
+# ~75M total params with the trimmed 101,702-token student vocab (tokenizer/qwen38-math96k, padded to 101,760),
+# 23M of them non-embedding. With the full 248k Qwen3.8 vocab it was 150M and 1.8x the compute per token.
+# Qwen3-style: GQA + QK-norm, no attention bias, tied embeddings.
+vocab_size: 101760
+hidden_size: 512
+intermediate_size: 1408
+num_hidden_layers: 8
+num_attention_heads: 8
+num_key_value_heads: 2
+head_dim: 64
+max_position_embeddings: 4096
+rope_theta: 1000000.0
+rms_norm_eps: 1.0e-6
+tie_word_embeddings: true
+attention_bias: false
+qk_norm: true

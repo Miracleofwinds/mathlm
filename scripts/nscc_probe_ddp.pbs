@@ -1,0 +1,89 @@
+#!/bin/bash
+# Before the main run, on the real model and config but today's 2.1B data, so it need not wait for the full data, with the CE through torch's
+# F.linear_cross_entropy (loss_fused): its gradients on the GPU, speed and memory on 2 A100s at 5 x 2048, 6 x 2048 and 3 x 4096, where a step's time
+# goes at 5 x 2048, and evaluation, samples, saving and a resume. If 6 x 2048 crashes, the resume runs at 5 x 2048.
+# Each row of a run has data_ms, reading a micro-batch; batch_ms, a micro-batch that does not sync; and last_batch_ms, the step's last
+# micro-batch, which also averages the gradients and waits for the other GPU. A slow rank 1 shows up there on rank 0.
+# Steps are 81,920 or 98,304 tokens here rather than the config's, to fit more of them in a short run. Speed barely depends on it.
+# What to compare with, 2026-11-06 on this data. 5 x 2048: 60,390 tokens/s, batch 332.6 ms, last 344.5 ms, 26.95 GiB, grad norm 12.69 at step 0. 6 x 2048: 60,403, 400.0, 411.6,
+# 30.24 GiB. 3 x 4096, what the main run uses: 58,232, 415.3, 426.9, 30.25 GiB. In the profile at 5 x 2048: token table, loss and residuals 87.1 ms, 29,586 tokens/s without hooks,
+# 24.84 GiB. With the plain CE, 5 x 2048 gave 58,873 tokens/s and 32.69 GiB, and 6 x 2048 ran out of memory on its second step.
+# Not 4 GPUs: on 2026-11-06 jobs asking for 4 in gdev, where this walltime goes, ended one second after starting, with exit status 28 and an empty log, while 1 and 2
+# ran normally. The main run on 4 GPUs with a long walltime started fine.
+# The kernels' gradients are not checked here: they do not depend on the batch. After changing a kernel, run python -m tests.test_fla_kernel on a GPU.
+# About 10 minutes, so about 25 SU. The walltime caps it at 64.
+#   qsub -P <project-id> scripts/nscc_probe_ddp.pbs
+# It ends with one line per run. To print them again:
+#   python scripts/summarize_runs.py 'out/probe_ddp/*'
+#PBS -N mathlm_probe_ddp
+#PBS -q normal
+#PBS -l select=1:ngpus=2
+#PBS -l walltime=00:30:00
+#PBS -j oe
+module load python/3.11.7-gcc11     # the Python the venv was built with, see scripts/nscc_setup.sh
+set -uo pipefail
+cd "$PBS_O_WORKDIR"
+MATHLM_HOME=${MATHLM_HOME:-$(dirname "$PBS_O_WORKDIR")}     # the venv and HF cache sit next to the repo, see scripts/nscc_setup.sh
+source "$MATHLM_HOME/venv/bin/activate"
+export HF_HOME="$MATHLM_HOME/hf" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+hostname
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+nvidia-smi topo -m
+NGPUS=2 python scripts/require_gpu.py || exit 1
+rm -rf out/probe_ddp     # log.jsonl appends, so an earlier probe's rows would mix into this one's speeds
+mkdir -p out/probe_ddp
+
+CONFIG=configs/pretrain_545m.yaml
+DATA=(--set data_dir=data/pretrain --set 'mixture={"fineweb_edu":0.06,"finemath":0.94}')
+SHORT=(--set log_interval=2 --set warmup_steps=5 --set eval_interval=0 --set save_interval=0 --set stop_after_steps=16 --set auto_resume=false)
+BATCH5=(--set micro_batch_size=5 --set tokens_per_step=81920)
+BATCH=(--set micro_batch_size=6 --set tokens_per_step=98304)
+LONG=(--set seq_len=4096 --set micro_batch_size=3 --set tokens_per_step=98304)
+LONG2=(--set seq_len=4096 --set micro_batch_size=2 --set tokens_per_step=81920)
+
+cached() {     # how much of the training data this node holds in memory, so that reading it does not touch the file system
+    command -v fincore > /dev/null || return 0
+    fincore --bytes --noheadings --output RES,SIZE data/pretrain/*/train_*.bin |
+        awk -v when="$1" '{r += $1; s += $2} END {printf "page cache %s: %.2f of %.2f GiB of the training data\n", when, r / 2^30, s / 2^30}'
+}
+sampled() {     # how busy each GPU is during a command: a name, then the command. NCCL waiting for the other GPU counts as busy
+    local name=$1
+    shift
+    nvidia-smi --query-gpu=index,utilization.gpu --format=csv,noheader,nounits -l 1 > "out/probe_ddp/$name.busy.csv" &
+    local sampler=$!
+    "$@"
+    local status=$?
+    kill "$sampler"
+    wait "$sampler" 2> /dev/null
+    tail -n 40 "out/probe_ddp/$name.busy.csv" | sort -t, -k1,1n -k2,2n |
+        awk -F', ' '{v[$1, n[$1]++] = $2} END {for (g in n) printf "GPU %s busy %d%%, median of the last 20 s\n", g, v[g, int(n[g] / 2)]}' | sort
+    cached "after $name"
+    return "$status"
+}
+two_gpus() {     # run name, more options
+    local name=$1
+    shift
+    echo "=== $name, 2 GPUs"
+    torchrun --standalone --nproc_per_node=2 -m mathlm.train.pretrain "$CONFIG" --set "out_dir=out/probe_ddp/$name" "${DATA[@]}" "${SHORT[@]}" "${BATCH[@]}" "$@"
+}
+
+cached "at the start"
+echo "=== the CE's gradients on the GPU"
+python -m tests.test_fused_ce || echo "CE GRADIENT CHECK FAILED"
+sampled b5 two_gpus b5 "${BATCH5[@]}" || echo "5 x 2048 FAILED"
+if ! sampled b6 two_gpus b6; then
+    echo "6 x 2048 CRASHED, THE RESUME RUNS AT 5 x 2048"
+    BATCH=("${BATCH5[@]}")
+fi
+if ! sampled t4096_b3 two_gpus t4096_b3 "${LONG[@]}"; then
+    echo "3 x 4096 CRASHED, TRYING 2 x 4096"
+    sampled t4096_b2 two_gpus t4096_b2 "${LONG2[@]}" || echo "2 x 4096 FAILED TOO"
+fi
+
+echo "=== where a step's time goes, on one GPU"
+python -m mathlm.train.profile_step "$CONFIG" "${DATA[@]}" "${BATCH5[@]}" || echo "PROFILE FAILED"
+# Evaluation and samples on rank 0, saving with the replica check, then a resume of what was saved
+two_gpus resume --set eval_interval=2 --set eval_batches=2 --set save_interval=4 --set stop_after_steps=4 || echo "EVAL OR SAVE FAILED"
+two_gpus resume --set auto_resume=true --set save_interval=100 --set stop_after_steps=2 || echo "RESUME FAILED"
+rm -f out/probe_ddp/resume/ckpt.pt
+python scripts/summarize_runs.py 'out/probe_ddp/*'

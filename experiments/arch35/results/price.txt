@@ -1,0 +1,302 @@
+
+Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]
+Loading weights:  22%|██▎       | 72/320 [00:00<00:00, 712.87it/s]
+Loading weights:  45%|████▌     | 144/320 [00:00<00:00, 640.72it/s]
+Loading weights:  65%|██████▌   | 209/320 [00:00<00:00, 618.04it/s]
+Loading weights:  85%|████████▌ | 272/320 [00:00<00:00, 608.96it/s]
+Loading weights: 100%|██████████| 320/320 [00:00<00:00, 623.28it/s]
+device cuda, torch 2.15.0+cu132, model Qwen/Qwen3.5-0.8B
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+
+===== math solutions: 7221 test tokens, baseline NLL 2.229, fit+base 5s =====
+cut                                                  saved(M)      KL  KL/10M    dNLL agree | KL by next-token class: space digit word symbol | seconds
+linear: key dims 64/128                                  37.7   0.043   0.011   0.015  0.91 |  0.03  0.03  0.05  0.04 | 5
+linear: key dims 32/128                                  56.6   0.138   0.024   0.043  0.84 |  0.08  0.11  0.17  0.13 | 5
+linear: key dims matched to retention (mean r=58)        41.5   0.206   0.050   0.077  0.81 |  0.12  0.17  0.25  0.19 | 5
+linear: key dims 64/128, early layers                    12.6   0.025   0.020   0.020  0.93 |  0.01  0.02  0.03  0.02 | 4
+linear: key dims 64/128, mid layers                      12.6   0.015   0.012  -0.005  0.94 |  0.01  0.01  0.02  0.01 | 4
+linear: key dims 64/128, late layers                     12.6   0.003   0.002  -0.001  0.98 |  0.00  0.00  0.00  0.00 | 4
+linear: value dims 64/128                                56.6   0.208   0.037   0.065  0.80 |  0.10  0.15  0.28  0.18 | 4
+linear: value dims 32/128                                84.9   0.679   0.080   0.457  0.62 |  0.31  0.53  0.84  0.64 | 4
+linear: value dims 64/128, early layers                  18.9   0.075   0.040  -0.006  0.89 |  0.05  0.05  0.11  0.06 | 3
+linear: value dims 64/128, mid layers                    18.9   0.075   0.040   0.018  0.88 |  0.04  0.06  0.09  0.07 | 3
+linear: value dims 64/128, late layers                   18.9   0.041   0.022   0.014  0.92 |  0.02  0.03  0.05  0.04 | 3
+linear: read with write key (tie Q=K)                    37.7  11.769   3.118  11.009  0.02 |  9.68  8.85 13.53 12.09 | 3
+linear: one gate per head (z)                            37.5   7.151   1.909   6.388  0.04 |  4.96  4.82  8.71  7.29 | 3
+linear: no gate z                                        37.7   6.973   1.847   6.196  0.04 |  5.13  4.52  8.63  7.03 | 3
+linear: forget 10x faster                                 0.0   0.593     nan   0.265  0.66 |  0.45  0.39  0.76  0.55 | 3
+linear: forget 100x faster                                0.0   1.598     nan   1.193  0.43 |  1.02  1.02  1.96  1.68 | 3
+linear: conv without delay                                0.0  11.052     nan  10.540  0.02 |  7.94  8.97 12.82 10.88 | 3
+linear: fast heads off (57 of 288)                       37.4   1.482   0.397   1.182  0.43 |  0.69  1.45  1.59  1.49 | 3
+linear: mid heads off (111 of 288)                       72.7   1.376   0.189   1.033  0.47 |  0.82  0.91  1.62  1.50 | 3
+linear: slow heads off (120 of 288)                      78.6   8.013   1.019   7.307  0.03 |  6.57  5.82  9.49  8.04 | 3
+linear: content-blind reads, all heads                   75.5   9.493   1.257   8.758  0.01 |  8.02  7.70 10.83  9.39 | 4
+linear: content-blind reads, fast heads                  14.9   3.474   2.325   3.031  0.24 |  2.34  2.34  4.33  3.42 | 4
+linear: content-blind reads, mid heads                   29.1   0.840   0.289   0.586  0.59 |  0.44  0.66  1.00  0.84 | 4
+linear: content-blind reads, slow heads                  31.5   7.443   2.366   6.810  0.01 |  6.34  7.57  7.86  6.99 | 4
+linear: content-blind reads, early layers                25.2   9.936   3.948   9.147  0.00 |  8.50  9.17 10.75  9.71 | 3
+linear: content-blind reads, mid layers                  25.2   0.577   0.229   0.446  0.65 |  0.36  0.50  0.68  0.53 | 3
+linear: content-blind reads, late layers                 25.2   0.194   0.077   0.045  0.83 |  0.12  0.10  0.21  0.25 | 3
+linear: fast heads made memoryless                        0.0   0.090     nan   0.041  0.88 |  0.04  0.09  0.09  0.11 | 3
+rank: linear Q 256                                       23.6   0.170   0.072   0.089  0.83 |  0.11  0.14  0.20  0.16 | 4
+rank: linear Q 128                                       30.7   0.299   0.097   0.234  0.76 |  0.18  0.26  0.35  0.28 | 3
+rank: linear K 256                                       23.6   0.109   0.046   0.034  0.86 |  0.06  0.09  0.13  0.10 | 4
+rank: linear K 128                                       30.7   0.231   0.075   0.096  0.79 |  0.14  0.20  0.27  0.22 | 3
+rank: linear V 256                                       23.6   0.672   0.285   0.399  0.64 |  0.45  0.51  0.83  0.63 | 4
+rank: linear V 128                                       30.7   1.424   0.464   1.042  0.46 |  1.02  0.99  1.71  1.45 | 3
+rank: linear z 256                                       23.6   1.618   0.686   1.218  0.45 |  1.05  0.92  2.19  1.51 | 4
+rank: linear z 128                                       30.7   2.801   0.913   2.269  0.27 |  1.81  1.34  3.88  2.69 | 3
+rank: linear out 512                                      9.4   6.909   7.321   6.261  0.05 |  5.74  4.13  9.03  6.52 | 4
+rank: linear out 256                                     23.6   8.633   3.659   7.938  0.02 |  7.50  6.76 10.11  8.36 | 3
+full: K,Q dims 128/256 per group                          7.9   0.044   0.055   0.023  0.91 |  0.02  0.03  0.06  0.03 | 3
+full: V rank 256/512                                      1.6   0.014   0.091   0.009  0.95 |  0.01  0.01  0.02  0.01 | 3
+full: one gate per head                                  12.5   1.387   1.107   1.124  0.49 |  0.83  0.87  1.94  1.16 | 3
+full: no gate                                            12.6   1.296   1.030   0.960  0.52 |  0.82  0.76  1.97  0.92 | 3
+full: RoPE off                                            0.0   0.061     nan   0.016  0.89 |  0.02  0.07  0.07  0.05 | 3
+full: reach 512                                           0.0   0.000     nan   0.000  1.00 |  0.00  0.00  0.00  0.00 | 3
+full: reach 128                                           0.0   0.036     nan   0.030  0.97 |  0.01  0.03  0.05  0.03 | 3
+full: reach 64                                            0.0   0.190     nan   0.171  0.86 |  0.07  0.19  0.25  0.13 | 3
+rank: full query 512                                      3.1   0.025   0.080   0.064  0.93 |  0.01  0.03  0.03  0.02 | 3
+rank: full query 256                                      7.9   0.110   0.139   0.150  0.86 |  0.06  0.11  0.13  0.09 | 3
+rank: full gate 256                                       7.9   0.086   0.110   0.142  0.88 |  0.05  0.07  0.11  0.08 | 4
+rank: full gate 128                                      10.2   0.145   0.141   0.209  0.84 |  0.08  0.12  0.17  0.14 | 3
+rank: full out 512                                        3.1   0.248   0.789   0.279  0.80 |  0.18  0.17  0.34  0.20 | 4
+rank: full out 256                                        7.9   0.467   0.593   0.371  0.71 |  0.35  0.31  0.64  0.38 | 3
+MLP: top 75% units                                       66.1   0.303   0.046   0.124  0.77 |  0.16  0.15  0.49  0.20 | 3
+MLP: top 50% units                                      132.1   0.695   0.053   0.418  0.65 |  0.39  0.40  1.04  0.52 | 3
+MLP: top 25% units                                      198.2   1.500   0.076   1.133  0.49 |  0.96  0.91  2.15  1.21 | 3
+MLP: top 50% units, early layers                         44.0   0.355   0.081   0.101  0.74 |  0.26  0.23  0.50  0.28 | 3
+MLP: top 50% units, mid layers                           44.0   0.244   0.055   0.168  0.78 |  0.15  0.18  0.32  0.20 | 3
+MLP: top 50% units, late layers                          44.0   0.169   0.038   0.164  0.84 |  0.09  0.04  0.31  0.10 | 3
+rank: mlp gate 512                                       31.5   0.677   0.215   0.535  0.66 |  0.51  0.46  0.92  0.56 | 5
+rank: mlp gate 256                                       59.8   2.454   0.411   1.958  0.36 |  2.09  1.54  3.30  2.13 | 3
+rank: mlp up 512                                         31.5   1.687   0.536   1.211  0.43 |  1.13  1.15  2.12  1.64 | 5
+rank: mlp up 256                                         59.8   2.758   0.461   2.202  0.31 |  2.15  1.76  3.44  2.75 | 3
+rank: mlp down 512                                       31.5   2.024   0.643   1.621  0.38 |  1.57  1.57  2.53  1.80 | 5
+rank: mlp down 256                                       59.8   4.811   0.805   4.367  0.14 |  3.66  2.55  6.56  4.50 | 3
+bus: read top 768/1024 dims                             124.5   0.313   0.025   0.173  0.76 |  0.19  0.19  0.45  0.25 | 3
+bus: read top 512/1024 dims                             249.1   0.924   0.037   0.687  0.59 |  0.48  0.51  1.35  0.77 | 3
+remove every full-attention write                        44.0   1.410   0.320   1.141  0.47 |  0.78  1.34  1.66  1.24 | 3
+remove every 2nd full-attention write                    22.0   0.469   0.213   0.240  0.71 |  0.35  0.38  0.61  0.38 | 3
+remove every linear-attention write                     188.7   8.930   0.473   8.292  0.02 |  6.77  7.11 10.25  8.99 | 3
+remove every 2nd linear-attention write                  94.4   8.788   0.931   8.047  0.01 |  7.09  8.87  9.23  8.44 | 3
+remove linear-attention writes, early layers             62.9   9.643   1.533   8.829  0.01 |  8.19  8.02 10.84  9.59 | 3
+remove full-attention writes, early layers               14.7   0.377   0.257   0.212  0.74 |  0.27  0.30  0.50  0.30 | 3
+remove linear-attention writes, mid layers               62.9   0.977   0.155   0.816  0.54 |  0.68  0.79  1.11  1.00 | 3
+remove full-attention writes, mid layers                 14.7   0.369   0.251   0.333  0.73 |  0.18  0.49  0.38  0.30 | 3
+remove linear-attention writes, late layers              62.9   0.787   0.125   0.580  0.64 |  0.46  0.47  0.90  0.94 | 3
+remove full-attention writes, late layers                14.7   0.342   0.233   0.345  0.77 |  0.18  0.25  0.48  0.26 | 3
+remove full-attn write, layer 4                           7.3   0.198   0.270  -0.020  0.81 |  0.16  0.13  0.27  0.16 | 3
+remove full-attn write, layer 8                           7.3   0.142   0.194   0.173  0.83 |  0.09  0.13  0.17  0.13 | 3
+remove full-attn write, layer 12                          7.3   0.118   0.160   0.068  0.85 |  0.07  0.11  0.14  0.10 | 3
+remove full-attn write, layer 16                          7.3   0.190   0.259   0.210  0.82 |  0.09  0.32  0.16  0.14 | 3
+remove full-attn write, layer 20                          7.3   0.114   0.156   0.165  0.87 |  0.05  0.11  0.16  0.07 | 3
+remove full-attn write, layer 24                          7.3   0.129   0.176   0.103  0.86 |  0.08  0.09  0.18  0.11 | 3
+remove linear-attn write, layer 1                        10.5   7.537   7.188   6.830  0.01 |  6.48  7.79  7.91  7.04 | 3
+remove linear-attn write, layer 6                        10.5   0.132   0.126   0.039  0.84 |  0.10  0.11  0.16  0.11 | 3
+remove linear-attn write, layer 13                       10.5   0.075   0.072   0.046  0.88 |  0.05  0.06  0.10  0.07 | 3
+remove linear-attn write, layer 19                       10.5   0.057   0.055   0.030  0.90 |  0.03  0.04  0.06  0.07 | 3
+remove linear-attn write, layer 22                       10.5   0.038   0.036  -0.044  0.93 |  0.03  0.01  0.06  0.03 | 3
+remove linear-attn write, layer 23                       10.5   0.091   0.087  -0.031  0.89 |  0.05  0.13  0.09  0.07 | 3
+remove MLP write, layer 1                                11.0   0.281   0.255   0.051  0.78 |  0.19  0.21  0.36  0.25 | 3
+remove MLP write, layer 6                                11.0   0.194   0.177   0.076  0.81 |  0.12  0.16  0.24  0.17 | 3
+remove MLP write, layer 13                               11.0   0.104   0.094   0.047  0.87 |  0.05  0.08  0.15  0.07 | 3
+remove MLP write, layer 19                               11.0   0.126   0.114   0.020  0.87 |  0.08  0.09  0.19  0.09 | 3
+remove MLP write, layer 22                               11.0   0.077   0.070   0.090  0.89 |  0.03  0.04  0.10  0.08 | 3
+remove MLP write, layer 24                               11.0   0.407   0.370   0.734  0.85 |  0.28  0.25  0.55  0.36 | 3
+
+===== finemath: 13440 test tokens, baseline NLL 2.143, fit+base 5s =====
+cut                                                  saved(M)      KL  KL/10M    dNLL agree | KL by next-token class: space digit word symbol | seconds
+linear: key dims 64/128                                  37.7   0.065   0.017   0.069  0.90 |  0.07  0.03  0.08  0.06 | 4
+linear: key dims 32/128                                  56.6   0.175   0.031   0.184  0.82 |  0.15  0.08  0.20  0.18 | 4
+linear: key dims matched to retention (mean r=62)        38.7   0.224   0.058   0.230  0.79 |  0.17  0.11  0.26  0.23 | 4
+linear: key dims 64/128, early layers                    12.6   0.048   0.038   0.048  0.92 |  0.05  0.02  0.06  0.04 | 3
+linear: key dims 64/128, mid layers                      12.6   0.010   0.008   0.011  0.95 |  0.01  0.00  0.01  0.01 | 3
+linear: key dims 64/128, late layers                     12.6   0.010   0.008   0.011  0.97 |  0.01  0.00  0.01  0.01 | 3
+linear: value dims 64/128                                56.6   0.277   0.049   0.281  0.76 |  0.18  0.11  0.34  0.27 | 4
+linear: value dims 32/128                                84.9   0.882   0.104   0.890  0.57 |  0.47  0.37  1.03  1.00 | 4
+linear: value dims 64/128, early layers                  18.9   0.133   0.071   0.135  0.84 |  0.11  0.06  0.16  0.12 | 3
+linear: value dims 64/128, mid layers                    18.9   0.050   0.027   0.054  0.89 |  0.04  0.02  0.06  0.04 | 3
+linear: value dims 64/128, late layers                   18.9   0.063   0.033   0.067  0.88 |  0.06  0.03  0.07  0.06 | 3
+linear: read with write key (tie Q=K)                    37.7  12.276   3.252  12.119  0.01 |  8.97  8.48 13.57 12.64 | 3
+linear: one gate per head (z)                            37.5   7.536   2.012   7.406  0.03 |  5.34  4.04  8.78  7.50 | 3
+linear: no gate z                                        37.7   7.603   2.014   7.478  0.03 |  6.06  3.93  8.88  7.46 | 3
+linear: forget 10x faster                                 0.0   0.318     nan   0.325  0.74 |  0.29  0.18  0.35  0.36 | 3
+linear: forget 100x faster                                0.0   1.081     nan   1.087  0.53 |  0.85  0.52  1.22  1.19 | 3
+linear: conv without delay                                0.0  11.323     nan  11.287  0.03 |  8.54  6.73 13.02 11.11 | 3
+linear: fast heads off (51 of 288)                       33.4   1.332   0.399   1.325  0.46 |  0.70  1.00  1.38  1.61 | 3
+linear: mid heads off (109 of 288)                       71.4   1.086   0.152   1.099  0.52 |  0.73  0.44  1.26  1.20 | 3
+linear: slow heads off (128 of 288)                      83.9   8.005   0.954   7.865  0.04 |  7.35  4.59  9.37  7.21 | 3
+linear: content-blind reads, all heads                   75.5   9.895   1.311   9.759  0.01 |  7.47  6.92 11.07  9.72 | 4
+linear: content-blind reads, fast heads                  13.4   4.317   3.229   4.266  0.20 |  1.49  2.47  4.64  5.58 | 4
+linear: content-blind reads, mid heads                   28.6   0.570   0.200   0.583  0.66 |  0.40  0.26  0.66  0.62 | 4
+linear: content-blind reads, slow heads                  33.6   7.044   2.099   6.885  0.02 |  5.65  6.84  7.66  6.04 | 4
+linear: content-blind reads, early layers                25.2  10.304   4.094  10.132  0.01 |  8.45  8.26 11.06 10.36 | 3
+linear: content-blind reads, mid layers                  25.2   0.283   0.113   0.293  0.74 |  0.23  0.17  0.33  0.27 | 3
+linear: content-blind reads, late layers                 25.2   0.205   0.082   0.210  0.80 |  0.18  0.09  0.20  0.29 | 3
+linear: fast heads made memoryless                        0.0   0.076     nan   0.085  0.87 |  0.07  0.08  0.07  0.09 | 3
+rank: linear Q 256                                       23.6   0.121   0.051   0.115  0.85 |  0.11  0.06  0.14  0.12 | 3
+rank: linear Q 128                                       30.7   0.223   0.073   0.215  0.78 |  0.18  0.12  0.26  0.22 | 3
+rank: linear K 256                                       23.6   0.094   0.040   0.095  0.87 |  0.09  0.05  0.11  0.09 | 3
+rank: linear K 128                                       30.7   0.179   0.058   0.182  0.82 |  0.15  0.10  0.20  0.18 | 3
+rank: linear V 256                                       23.6   0.592   0.251   0.616  0.64 |  0.40  0.29  0.65  0.71 | 3
+rank: linear V 128                                       30.7   1.268   0.413   1.292  0.46 |  0.81  0.63  1.40  1.51 | 3
+rank: linear z 256                                       23.6   1.133   0.480   1.126  0.53 |  0.70  0.38  1.48  0.93 | 3
+rank: linear z 128                                       30.7   2.188   0.713   2.160  0.37 |  1.23  0.68  2.89  1.77 | 3
+rank: linear out 512                                      9.4   7.235   7.667   7.123  0.04 |  5.62  3.41  8.72  6.69 | 3
+rank: linear out 256                                     23.6   8.939   3.789   8.790  0.02 |  7.31  6.46 10.04  8.40 | 3
+full: K,Q dims 128/256 per group                          7.9   0.039   0.050   0.039  0.91 |  0.03  0.01  0.05  0.03 | 3
+full: V rank 256/512                                      1.6   0.016   0.102   0.016  0.92 |  0.01  0.01  0.02  0.02 | 3
+full: one gate per head                                  12.5   0.924   0.737   0.941  0.56 |  0.58  0.40  1.17  0.77 | 3
+full: no gate                                            12.6   1.018   0.809   1.019  0.54 |  0.63  0.38  1.34  0.77 | 3
+full: RoPE off                                            0.0   0.037     nan   0.041  0.90 |  0.03  0.03  0.04  0.03 | 3
+full: reach 512                                           0.0   0.000     nan   0.000  1.00 |  0.00  0.00  0.00  0.00 | 3
+full: reach 128                                           0.0   0.083     nan   0.074  0.92 |  0.06  0.03  0.11  0.07 | 3
+full: reach 64                                            0.0   0.200     nan   0.183  0.85 |  0.14  0.09  0.26  0.16 | 3
+rank: full query 512                                      3.1   0.011   0.036   0.010  0.94 |  0.01  0.01  0.01  0.01 | 3
+rank: full query 256                                      7.9   0.066   0.084   0.062  0.88 |  0.05  0.04  0.08  0.06 | 3
+rank: full gate 256                                       7.9   0.064   0.082   0.071  0.88 |  0.06  0.04  0.07  0.06 | 3
+rank: full gate 128                                      10.2   0.115   0.113   0.123  0.83 |  0.10  0.07  0.13  0.12 | 3
+rank: full out 512                                        3.1   0.195   0.619   0.159  0.79 |  0.18  0.07  0.23  0.20 | 3
+rank: full out 256                                        7.9   0.401   0.510   0.349  0.70 |  0.36  0.19  0.46  0.41 | 3
+MLP: top 75% units                                       66.1   0.296   0.045   0.287  0.74 |  0.18  0.09  0.40  0.21 | 3
+MLP: top 50% units                                      132.1   0.673   0.051   0.655  0.63 |  0.37  0.21  0.90  0.51 | 3
+MLP: top 25% units                                      198.2   1.347   0.068   1.314  0.50 |  0.72  0.45  1.77  1.11 | 3
+MLP: top 50% units, early layers                         44.0   0.266   0.061   0.258  0.78 |  0.20  0.10  0.34  0.22 | 3
+MLP: top 50% units, mid layers                           44.0   0.141   0.032   0.132  0.83 |  0.10  0.06  0.18  0.10 | 3
+MLP: top 50% units, late layers                          44.0   0.248   0.056   0.257  0.77 |  0.13  0.07  0.35  0.15 | 3
+rank: mlp gate 512                                       31.5   0.587   0.187   0.625  0.66 |  0.54  0.28  0.69  0.57 | 3
+rank: mlp gate 256                                       59.8   1.931   0.323   1.942  0.42 |  1.29  0.89  2.37  1.74 | 3
+rank: mlp up 512                                         31.5   1.123   0.357   1.090  0.54 |  0.78  0.54  1.36  1.03 | 3
+rank: mlp up 256                                         59.8   2.094   0.350   2.037  0.40 |  1.32  0.96  2.51  2.08 | 3
+rank: mlp down 512                                       31.5   1.916   0.609   1.879  0.38 |  1.24  0.97  2.25  1.93 | 3
+rank: mlp down 256                                       59.8   4.659   0.780   4.648  0.14 |  2.90  1.59  5.66  4.83 | 3
+bus: read top 768/1024 dims                             124.5   0.470   0.038   0.474  0.69 |  0.28  0.19  0.59  0.43 | 3
+bus: read top 512/1024 dims                             249.1   1.484   0.060   1.481  0.47 |  0.65  0.43  1.91  1.39 | 3
+remove every full-attention write                        44.0   1.336   0.303   1.260  0.48 |  1.02  1.19  1.38  1.41 | 3
+remove every 2nd full-attention write                    22.0   0.282   0.128   0.271  0.75 |  0.22  0.20  0.33  0.25 | 3
+remove every linear-attention write                     188.7   9.405   0.498   9.298  0.01 |  7.15  6.44 10.69  8.93 | 3
+remove every 2nd linear-attention write                  94.4   9.290   0.984   9.147  0.01 |  7.59  8.48  9.95  8.67 | 3
+remove linear-attention writes, early layers             62.9  10.249   1.629  10.076  0.01 |  8.94  7.89 11.15 10.03 | 3
+remove full-attention writes, early layers               14.7   0.292   0.199   0.315  0.75 |  0.21  0.34  0.31  0.24 | 3
+remove linear-attention writes, mid layers               62.9   0.599   0.095   0.600  0.63 |  0.46  0.32  0.68  0.62 | 3
+remove full-attention writes, mid layers                 14.7   0.241   0.164   0.209  0.78 |  0.18  0.19  0.26  0.24 | 3
+remove linear-attention writes, late layers              62.9   0.860   0.137   0.847  0.57 |  0.61  0.36  0.98  0.97 | 3
+remove full-attention writes, late layers                14.7   0.448   0.305   0.378  0.69 |  0.29  0.17  0.55  0.44 | 3
+remove full-attn write, layer 4                           7.3   0.139   0.189   0.155  0.82 |  0.12  0.13  0.15  0.13 | 3
+remove full-attn write, layer 8                           7.3   0.066   0.089   0.063  0.86 |  0.06  0.05  0.07  0.06 | 3
+remove full-attn write, layer 12                          7.3   0.042   0.058   0.033  0.90 |  0.04  0.03  0.05  0.04 | 3
+remove full-attn write, layer 16                          7.3   0.125   0.170   0.108  0.84 |  0.09  0.11  0.13  0.12 | 3
+remove full-attn write, layer 20                          7.3   0.100   0.137   0.078  0.87 |  0.05  0.05  0.14  0.07 | 3
+remove full-attn write, layer 24                          7.3   0.196   0.268   0.153  0.79 |  0.17  0.09  0.21  0.24 | 3
+remove linear-attn write, layer 1                        10.5   7.647   7.293   7.485  0.01 |  6.05  7.20  8.07  7.33 | 3
+remove linear-attn write, layer 6                        10.5   0.068   0.065   0.077  0.87 |  0.07  0.04  0.08  0.06 | 3
+remove linear-attn write, layer 13                       10.5   0.034   0.033   0.044  0.91 |  0.03  0.02  0.04  0.03 | 3
+remove linear-attn write, layer 19                       10.5   0.060   0.057   0.068  0.89 |  0.05  0.03  0.07  0.06 | 3
+remove linear-attn write, layer 22                       10.5   0.052   0.050   0.050  0.90 |  0.05  0.01  0.06  0.07 | 3
+remove linear-attn write, layer 23                       10.5   0.110   0.105   0.093  0.85 |  0.11  0.10  0.11  0.11 | 3
+remove MLP write, layer 1                                11.0   0.220   0.200   0.217  0.79 |  0.19  0.12  0.24  0.25 | 3
+remove MLP write, layer 6                                11.0   0.079   0.071   0.076  0.87 |  0.06  0.04  0.09  0.07 | 3
+remove MLP write, layer 13                               11.0   0.038   0.035   0.037  0.91 |  0.03  0.02  0.05  0.03 | 3
+remove MLP write, layer 19                               11.0   0.105   0.095   0.104  0.85 |  0.06  0.05  0.14  0.07 | 3
+remove MLP write, layer 22                               11.0   0.069   0.063   0.072  0.87 |  0.04  0.04  0.08  0.06 | 3
+remove MLP write, layer 24                               11.0   0.563   0.512   0.689  0.79 |  0.58  0.30  0.66  0.51 | 3
+
+===== fineweb-edu: 13440 test tokens, baseline NLL 2.781, fit+base 5s =====
+cut                                                  saved(M)      KL  KL/10M    dNLL agree | KL by next-token class: space digit word symbol | seconds
+linear: key dims 64/128                                  37.7   0.047   0.012   0.046  0.90 |  0.03  0.03  0.05  0.04 | 4
+linear: key dims 32/128                                  56.6   0.144   0.025   0.148  0.82 |  0.09  0.08  0.15  0.13 | 4
+linear: key dims matched to retention (mean r=63)        38.6   0.231   0.060   0.253  0.77 |  0.11  0.11  0.25  0.21 | 4
+linear: key dims 64/128, early layers                    12.6   0.033   0.026   0.029  0.92 |  0.02  0.02  0.04  0.03 | 3
+linear: key dims 64/128, mid layers                      12.6   0.007   0.006   0.012  0.96 |  0.01  0.00  0.01  0.01 | 3
+linear: key dims 64/128, late layers                     12.6   0.004   0.003   0.002  0.97 |  0.00  0.00  0.00  0.00 | 3
+linear: value dims 64/128                                56.6   0.285   0.050   0.300  0.74 |  0.15  0.17  0.31  0.21 | 4
+linear: value dims 32/128                                84.9   0.996   0.117   1.028  0.55 |  0.49  0.70  1.07  0.78 | 4
+linear: value dims 64/128, early layers                  18.9   0.122   0.064   0.126  0.84 |  0.06  0.06  0.13  0.09 | 3
+linear: value dims 64/128, mid layers                    18.9   0.045   0.024   0.048  0.88 |  0.04  0.02  0.05  0.03 | 3
+linear: value dims 64/128, late layers                   18.9   0.069   0.036   0.077  0.88 |  0.03  0.05  0.07  0.05 | 3
+linear: read with write key (tie Q=K)                    37.7  12.449   3.298  12.252  0.01 |  9.29  8.55 13.02 10.90 | 3
+linear: one gate per head (z)                            37.5   8.413   2.246   8.254  0.01 |  6.48  4.07  9.03  6.42 | 3
+linear: no gate z                                        37.7   8.216   2.177   8.062  0.02 |  6.77  3.98  8.88  5.79 | 3
+linear: forget 10x faster                                 0.0   0.305     nan   0.311  0.72 |  0.30  0.13  0.32  0.28 | 3
+linear: forget 100x faster                                0.0   1.152     nan   1.171  0.49 |  0.86  0.50  1.21  1.07 | 3
+linear: conv without delay                                0.0  12.370     nan  12.338  0.01 |  8.38  7.09 12.97 11.23 | 3
+linear: fast heads off (56 of 288)                       36.7   1.492   0.407   1.514  0.45 |  0.60  1.19  1.60  1.16 | 3
+linear: mid heads off (102 of 288)                       66.8   1.193   0.178   1.229  0.49 |  0.76  0.43  1.27  1.07 | 3
+linear: slow heads off (130 of 288)                      85.2   9.237   1.084   9.107  0.01 |  8.06  5.90  9.72  7.58 | 3
+linear: content-blind reads, all heads                   75.5  10.189   1.350  10.029  0.01 |  7.53  6.47 10.78  8.31 | 4
+linear: content-blind reads, fast heads                  14.7   4.171   2.841   4.197  0.21 |  1.72  2.68  4.60  2.59 | 4
+linear: content-blind reads, mid heads                   26.7   0.666   0.249   0.700  0.60 |  0.42  0.21  0.71  0.61 | 4
+linear: content-blind reads, slow heads                  34.1   7.253   2.128   7.129  0.01 |  5.77  7.10  7.59  5.59 | 4
+linear: content-blind reads, early layers                25.2  10.192   4.050  10.024  0.00 |  7.90  8.14 10.59  8.90 | 3
+linear: content-blind reads, mid layers                  25.2   0.308   0.122   0.315  0.72 |  0.29  0.15  0.33  0.24 | 3
+linear: content-blind reads, late layers                 25.2   0.209   0.083   0.226  0.78 |  0.20  0.12  0.21  0.22 | 3
+linear: fast heads made memoryless                        0.0   0.065     nan   0.069  0.88 |  0.05  0.06  0.07  0.07 | 3
+rank: linear Q 256                                       23.6   0.109   0.046   0.089  0.84 |  0.06  0.05  0.12  0.09 | 3
+rank: linear Q 128                                       30.7   0.217   0.071   0.202  0.77 |  0.11  0.09  0.24  0.17 | 3
+rank: linear K 256                                       23.6   0.076   0.032   0.065  0.86 |  0.04  0.05  0.08  0.07 | 3
+rank: linear K 128                                       30.7   0.163   0.053   0.153  0.80 |  0.10  0.08  0.17  0.14 | 3
+rank: linear V 256                                       23.6   0.665   0.282   0.711  0.61 |  0.32  0.40  0.72  0.47 | 3
+rank: linear V 128                                       30.7   1.478   0.482   1.534  0.45 |  0.71  0.93  1.60  1.06 | 3
+rank: linear z 256                                       23.6   1.770   0.750   1.804  0.41 |  0.88  0.47  1.96  1.24 | 3
+rank: linear z 128                                       30.7   3.089   1.007   3.064  0.25 |  1.50  0.89  3.41  2.16 | 3
+rank: linear out 512                                      9.4   8.544   9.053   8.421  0.02 |  6.84  4.35  9.12  6.72 | 3
+rank: linear out 256                                     23.6   9.380   3.976   9.209  0.01 |  7.83  6.86  9.86  7.60 | 3
+full: K,Q dims 128/256 per group                          7.9   0.040   0.050   0.036  0.90 |  0.04  0.01  0.04  0.03 | 3
+full: V rank 256/512                                      1.6   0.013   0.084   0.011  0.94 |  0.01  0.01  0.01  0.01 | 3
+full: one gate per head                                  12.5   1.032   0.824   1.072  0.52 |  0.57  0.36  1.15  0.63 | 3
+full: no gate                                            12.6   1.148   0.912   1.167  0.50 |  0.63  0.33  1.29  0.67 | 3
+full: RoPE off                                            0.0   0.034     nan   0.037  0.90 |  0.02  0.01  0.04  0.02 | 3
+full: reach 512                                           0.0   0.000     nan   0.000  1.00 |  0.00  0.00  0.00  0.00 | 3
+full: reach 128                                           0.0   0.034     nan   0.026  0.95 |  0.02  0.03  0.04  0.02 | 3
+full: reach 64                                            0.0   0.105     nan   0.093  0.89 |  0.05  0.12  0.11  0.08 | 3
+rank: full query 512                                      3.1   0.011   0.035   0.011  0.94 |  0.01  0.00  0.01  0.01 | 3
+rank: full query 256                                      7.9   0.076   0.097   0.074  0.86 |  0.07  0.02  0.08  0.04 | 3
+rank: full gate 256                                       7.9   0.058   0.074   0.063  0.87 |  0.04  0.04  0.06  0.04 | 3
+rank: full gate 128                                      10.2   0.096   0.094   0.097  0.84 |  0.06  0.06  0.10  0.07 | 3
+rank: full out 512                                        3.1   0.197   0.627   0.175  0.77 |  0.12  0.06  0.22  0.14 | 3
+rank: full out 256                                        7.9   0.383   0.487   0.337  0.69 |  0.25  0.13  0.42  0.27 | 3
+MLP: top 75% units                                       66.1   0.364   0.055   0.383  0.71 |  0.15  0.13  0.40  0.26 | 3
+MLP: top 50% units                                      132.1   0.858   0.065   0.886  0.57 |  0.38  0.31  0.95  0.59 | 3
+MLP: top 25% units                                      198.2   1.707   0.086   1.744  0.44 |  0.77  0.56  1.90  1.11 | 3
+MLP: top 50% units, early layers                         44.0   0.323   0.073   0.344  0.73 |  0.14  0.11  0.35  0.25 | 3
+MLP: top 50% units, mid layers                           44.0   0.147   0.033   0.150  0.80 |  0.08  0.07  0.16  0.10 | 3
+MLP: top 50% units, late layers                          44.0   0.378   0.086   0.398  0.71 |  0.15  0.14  0.42  0.23 | 3
+rank: mlp gate 512                                       31.5   0.611   0.194   0.698  0.64 |  0.50  0.29  0.65  0.50 | 3
+rank: mlp gate 256                                       59.8   2.245   0.376   2.318  0.37 |  1.32  1.16  2.44  1.57 | 3
+rank: mlp up 512                                         31.5   1.394   0.443   1.430  0.48 |  0.91  0.66  1.52  0.95 | 3
+rank: mlp up 256                                         59.8   2.504   0.419   2.507  0.33 |  1.30  1.37  2.72  1.79 | 3
+rank: mlp down 512                                       31.5   2.288   0.727   2.306  0.33 |  1.50  1.31  2.47  1.67 | 3
+rank: mlp down 256                                       59.8   4.852   0.812   4.872  0.12 |  2.98  1.98  5.36  3.04 | 3
+bus: read top 768/1024 dims                             124.5   0.537   0.043   0.569  0.66 |  0.33  0.30  0.55  0.57 | 3
+bus: read top 512/1024 dims                             249.1   1.666   0.067   1.691  0.45 |  0.73  0.72  1.80  1.35 | 3
+remove every full-attention write                        44.0   0.949   0.215   0.874  0.53 |  0.59  0.66  1.02  0.66 | 3
+remove every 2nd full-attention write                    22.0   0.255   0.116   0.234  0.76 |  0.15  0.16  0.28  0.18 | 3
+remove every linear-attention write                     188.7  10.114   0.536  10.023  0.01 |  7.61  6.59 10.71  8.12 | 3
+remove every 2nd linear-attention write                  94.4   9.654   1.023   9.495  0.01 |  8.08  8.93 10.07  7.72 | 3
+remove linear-attention writes, early layers             62.9  10.570   1.680  10.398  0.00 |  9.21  7.24 11.02  9.15 | 3
+remove full-attention writes, early layers               14.7   0.289   0.197   0.312  0.73 |  0.19  0.12  0.32  0.20 | 3
+remove linear-attention writes, mid layers               62.9   0.512   0.081   0.505  0.65 |  0.40  0.25  0.54  0.42 | 3
+remove full-attention writes, mid layers                 14.7   0.138   0.094   0.106  0.81 |  0.08  0.13  0.14  0.11 | 3
+remove linear-attention writes, late layers              62.9   0.883   0.140   0.902  0.56 |  0.47  0.36  0.95  0.72 | 3
+remove full-attention writes, late layers                14.7   0.460   0.313   0.398  0.67 |  0.26  0.18  0.51  0.28 | 3
+remove full-attn write, layer 4                           7.3   0.116   0.158   0.131  0.83 |  0.07  0.05  0.13  0.09 | 3
+remove full-attn write, layer 8                           7.3   0.054   0.074   0.052  0.88 |  0.04  0.03  0.06  0.04 | 3
+remove full-attn write, layer 12                          7.3   0.031   0.042   0.018  0.91 |  0.02  0.02  0.03  0.02 | 3
+remove full-attn write, layer 16                          7.3   0.076   0.103   0.057  0.86 |  0.05  0.07  0.08  0.06 | 3
+remove full-attn write, layer 20                          7.3   0.116   0.159   0.095  0.85 |  0.05  0.08  0.13  0.07 | 3
+remove full-attn write, layer 24                          7.3   0.198   0.270   0.158  0.77 |  0.13  0.06  0.22  0.14 | 3
+remove linear-attn write, layer 1                        10.5   7.797   7.436   7.648  0.01 |  6.40  7.30  8.11  6.35 | 3
+remove linear-attn write, layer 6                        10.5   0.057   0.054   0.065  0.87 |  0.03  0.03  0.06  0.04 | 3
+remove linear-attn write, layer 13                       10.5   0.032   0.031   0.045  0.91 |  0.07  0.01  0.03  0.02 | 3
+remove linear-attn write, layer 19                       10.5   0.065   0.062   0.078  0.87 |  0.03  0.05  0.07  0.04 | 3
+remove linear-attn write, layer 22                       10.5   0.060   0.057   0.063  0.89 |  0.08  0.02  0.06  0.08 | 3
+remove linear-attn write, layer 23                       10.5   0.071   0.068   0.053  0.87 |  0.05  0.08  0.07  0.06 | 3
+remove MLP write, layer 1                                11.0   0.200   0.182   0.214  0.80 |  0.10  0.08  0.22  0.15 | 3
+remove MLP write, layer 6                                11.0   0.079   0.072   0.085  0.86 |  0.04  0.04  0.09  0.06 | 3
+remove MLP write, layer 13                               11.0   0.041   0.038   0.043  0.89 |  0.03  0.03  0.04  0.03 | 3
+remove MLP write, layer 19                               11.0   0.152   0.138   0.160  0.82 |  0.05  0.07  0.17  0.07 | 3
+remove MLP write, layer 22                               11.0   0.112   0.102   0.120  0.84 |  0.04  0.05  0.13  0.06 | 3
+remove MLP write, layer 24                               11.0   0.645   0.585   0.748  0.73 |  0.54  0.33  0.69  0.51 | 3
+done

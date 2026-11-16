@@ -1,0 +1,36 @@
+# Full-vocab variant (no vocab trimming): same data documents and recipe as midtrain_100m.yaml, ids kept as Qwen3.8's.
+# Build its data with: VOCAB=tokenizer/qwen38-full OUT=data/pretrain_fullvocab bash scripts/build_pretrain_data.sh REL
+# Stage 2: midtrain / anneal. Start from the stable checkpoint (keep Adam moments), switch to a
+# math-heavy mixture, decay LR from 2e-3 to 2e-4 over 0.4B tokens (1-sqrt schedule).
+# Add your own synthetic corpus as a source (see prepare_pretrain --jsonl) and give it ~0.3 here.
+out_dir: out/midtrain_100m_fullvocab
+model: configs/model/100m_fullvocab.yaml
+init_from: out/pretrain_100m_fullvocab/ckpt.pt
+load_optimizer: true
+data_dir: data/pretrain_fullvocab
+mixture: {finemath: 0.7, fineweb_edu: 0.3}
+seq_len: 2048
+micro_batch_size: 16
+grad_accum: 2
+total_tokens: 0.4e9
+lr: 2.0e-3
+min_lr_ratio: 0.1
+warmup_steps: 0
+decay_start_frac: 0.0
+decay_type: 1-sqrt
+weight_decay: 0.1
+grad_clip: 1.0
+log_interval: 10
+eval_interval: 250
+eval_batches: 20
+save_interval: 500
+sample_at_eval: true
+tokenizer: tokenizer/qwen38-full
+export_hf: true
+compile: true
+device: auto
+dtype: auto
+loss_chunk: 1024
+loss_checkpoint: true     # sized for a 16 GB card
+seed: 0
+wandb: false

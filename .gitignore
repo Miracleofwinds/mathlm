@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+/data/
+/out/
+/results/
+/wandb/
+*.bin
+*.safetensors
+*.pt
+*.zip
+.DS_Store

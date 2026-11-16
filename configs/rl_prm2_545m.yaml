@@ -1,0 +1,47 @@
+# GRPO from midtrain3 with Qwen3.5-9B as the step judge, the 6-hour run (2026-11-14) after the 100-step test of
+# configs/rl_prm_545m.yaml, changed where that test fell short (README, "RL"): lr 3e-6 instead of 1e-6, which barely moved
+# the policy (KL 0.0003 nats/token after 100 steps); cut, looping and unanswered answers go to the judge too, so their tokens
+# before the first doubted step are not pushed down (they took 54% of the pushing); right answers keep 1 and only their
+# doubted steps are pushed down (their reward was halved for 60% of them). Training ends at 5.25 h, about 240 steps, or
+# early if dev accuracy falls 3 points, dev looping doubles or the NLL falls below 0.4. One Colab G4, by
+# scripts/colab_rl_start.py, which then evaluates the final export on GSM8K, MATH-500 and the whole dev set as midtrain3 was.
+out_dir: out/rl_prm2_545m
+model: out/midtrain3_545m/hf
+problems: data/pool/stage2.jsonl     # 100,000 problems no corpus used (13-gram decontaminated against GSM8K and MATH-500)
+dev: data/pool/dev.jsonl
+dev_rows: 500
+steps: 400                           # an upper bound: max_hours ends the run first
+max_hours: 5.25
+prompts_per_step: 32
+samples_per_prompt: 8
+temperature: 1.0
+max_new_tokens: 2048
+max_prompt_tokens: 512
+lr: 3.0e-6
+warmup_steps: 10
+weight_decay: 0.0
+grad_clip: 1.0
+micro_batch_tokens: 12288
+norm_tokens: 1024
+tis_cap: 2.0
+reward_invalid: -0.2
+judge: Qwen/Qwen3.5-9B
+judge_mode: first_error
+judge_threshold: 0.5
+judge_invalid: true
+right_flag_mode: steps
+flag_step_penalty: 0.1
+error_penalty: 0.1
+judge_batch_tokens: 32768
+max_steps_judged: 24
+vllm_gpu_mem: 0.25
+vllm_max_seqs: 512
+vllm_eager: true
+eval_interval: 25
+save_interval: 25
+sample_interval: 25
+stop_acc_drop: 0.03
+stop_loop_factor: 2.0
+stop_min_nll: 0.4
+grade_workers: 16
+seed: 1                              # the 100-step test took the first 3,200 problems of seed 0's order

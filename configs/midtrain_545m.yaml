@@ -1,0 +1,43 @@
+# Midtrain of the main student: a short anneal with the high-quality textbook pool at 30% of the tokens and FineMath at 70%, the split
+# Llama 3 used to anneal on a new dataset (arXiv 2407.21783, 3.1.3). It starts where pretraining ended, with its weights and Adam moments,
+# lr 8e-5 and no warmup, and decays 1-sqrt to 8e-6. 250M tokens read textbook_clean about 4 times; up to about 4 epochs, repeats keep most
+# of their value (Muennighoff et al. 2023). fineweb_edu has weight 0: it is only evaluated, to show whether general text is being forgotten.
+# textbook_clean is the textbook pool without its 863 documents with escaped newlines (mathlm/data/filter_pool.py). It keeps the same val
+# split, but a pool's name seeds which windows the eval draws, so val/textbook_clean reads other windows than val/textbook did (2.0999 at
+# the end of pretraining): the two compare only roughly. Ran 2026-11-08 on 4 A100s; the results are in README.md ("midtrain 结果").
+# On 4 A100s: PROJECT=<id> GPUS=4 HOURS=3 CONFIG=configs/midtrain_545m.yaml bash scripts/nscc_train.sh, about 45 minutes and 190 SU.
+# The walltime must be over 2 hours: shorter jobs go to gdev, where 4-GPU jobs end at launch (2026-11-06). Only the time used is charged.
+# On 2: GPUS=2 HOURS=3, about 80 minutes and 170 SU. tokens_per_step keeps the steps and the schedule the same on either.
+out_dir: out/midtrain_545m
+model: configs/model/hybrid545m.yaml
+model_overrides: {precision: fla_fused}
+init_from: out/pretrain_545m/ckpt.pt
+load_optimizer: true
+auto_resume: true
+data_dir: data/pretrain_full
+mixture: {textbook_clean: 0.3, finemath: 0.7, fineweb_edu: 0.0}
+seq_len: 4096
+micro_batch_size: 3
+tokens_per_step: 196608
+total_tokens: 2.5e8
+lr: 8.0e-5
+min_lr_ratio: 0.1
+warmup_steps: 0
+decay_start_frac: 0.0
+decay_type: 1-sqrt
+weight_decay: 0.1
+grad_clip: 1.0
+log_interval: 10
+eval_interval: 50
+eval_batches: 20
+save_interval: 250
+sample_at_eval: true
+tokenizer: tokenizer/qwen38-math96k
+export_hf: true
+compile: false
+device: auto
+dtype: auto
+loss_chunk: 1024
+loss_fused: true
+seed: 1
+wandb: false

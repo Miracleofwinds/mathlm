@@ -1,0 +1,54 @@
+# Third midtrain of the main student, on corpus_4b_v2 (python -m mathlm.data.build_corpus_pool, README "第三轮的结果和
+# corpus_4b_v2"): the solutions of corpus_4b, the second midtrain's pool (1,092,146 solutions, 680.9M tokens), and 156,513
+# solutions written with no token limit on 2026-11-12/13 (237.9M tokens): cut samples finished (cont), WebInstruct (new, new2,
+# expr9b), and the problems the 1,024-token run left unsolved written again from the start (tail, tail9b), by Qwen3.5-4B and 9B,
+# all to problems that had no solution in corpus_4b. v2 holds 1,248,659 solutions, 918.8M tokens. Its val.bin is corpus_4b's
+# (--val-from-first, the same file), so val/corpus_4b_v2 goes on from midtrain2's val/corpus_4b, 0.374 at its end.
+# One pass over v2 at 80%: the new solutions are read once and corpus_4b's a third time (midtrain2's second pass took
+# val/corpus_4b only from 0.385 to 0.372). 17% FineMath and 3% the textbook pool as in midtrain2 (textbook_clean about 1.8 more
+# passes). The user chose the whole pool over a pool of the new part read twice with less of the old (2026-11-13).
+# It starts from the second midtrain with its Adam moments. That run ended at lr 1e-5, so the lr warms up over 100 steps to 1e-4,
+# then decays 1-sqrt to 1e-5: midtrain2's schedule, so that the data is the one difference between the two. val/corpus_4b_v2
+# rises during the warmup; if it is still well above 0.374 (say over 0.39) after 1,000 steps, the peak is too high for what
+# midtrain2 learnt, and the run goes again at 5e-5.
+# The new solutions are long (mean 1,520 tokens, p90 2,527, p99 5,803; corpus_4b's 624, 944 and 1,103): 3,934 documents are
+# longer than the 4,096-token window, 2.9% of v2's tokens, and they stay. pretrain.py cuts windows anywhere in the token
+# stream, so 13.2% of v2's tokens are trained in a window that does not hold their problem (8.5% of corpus_4b's, 26.5% of the
+# new part's).
+# On 4 A100s: PROJECT=<id> GPUS=4 HOURS=4 CONFIG=configs/midtrain3_545m.yaml bash scripts/nscc_train.sh, about 2.8 hours at
+# the first midtrain's 116k tokens/s; on 2, as midtrain2 ran (8.3 hours at 57k tokens/s): GPUS=2 HOURS=8, about 5.6 hours.
+# Either is about 720 SU. Then the eval in chat mode with up to 3,584 new tokens, and midtrain2's again with the same cap: see
+# the README.
+out_dir: out/midtrain3_545m
+model: configs/model/hybrid545m.yaml
+model_overrides: {precision: fla_fused}
+init_from: out/midtrain2_545m/ckpt.pt
+load_optimizer: true
+auto_resume: true
+data_dir: data/pretrain_full
+mixture: {corpus_4b_v2: 0.80, finemath: 0.17, textbook_clean: 0.03, fineweb_edu: 0.0}
+seq_len: 4096
+micro_batch_size: 3
+tokens_per_step: 196608
+total_tokens: 1.148494105e9     # 918,795,284 / 0.80: one pass over v2, 5,842 steps
+lr: 1.0e-4
+min_lr_ratio: 0.1
+warmup_steps: 100
+decay_start_frac: 0.0172        # the decay starts where the warmup ends: int(5,842 x 0.0172) = step 100
+decay_type: 1-sqrt
+weight_decay: 0.1
+grad_clip: 1.0
+log_interval: 10
+eval_interval: 250
+eval_batches: 20
+save_interval: 500
+sample_at_eval: true
+tokenizer: tokenizer/qwen38-math96k
+export_hf: true
+compile: false
+device: auto
+dtype: auto
+loss_chunk: 1024
+loss_fused: true
+seed: 3
+wandb: false

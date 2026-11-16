@@ -1,0 +1,14 @@
+# torch is installed separately (see scripts/setup_pc.sh) so the CUDA build matches the GPU.
+transformers>=4.51
+datasets>=3.0
+safetensors
+accelerate
+huggingface_hub
+pyyaml
+tqdm
+numpy
+math-verify
+# optional
+# wandb
+# vllm            # fast sampling / eval on CUDA
+# liger-kernel    # fused linear+CE, if you want to replace losses.chunked_cross_entropy

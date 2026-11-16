@@ -1,0 +1,17 @@
+out_dir: out/smoke/opd
+student: out/smoke/sft/hf
+teacher: Qwen/Qwen3.5-0.8B
+prompts_jsonl: data/smoke/prompts.jsonl
+steps: 2
+prompts_per_step: 2
+samples_per_prompt: 2
+max_prompt_len: 128
+max_new_tokens: 16
+divergence: reverse_kl
+lr: 1.0e-5
+warmup_steps: 0
+micro_batch_size: 4
+loss_chunk: 256
+teacher_dtype: fp32
+save_interval: 0
+device: cpu

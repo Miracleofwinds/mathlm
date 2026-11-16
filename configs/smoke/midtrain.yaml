@@ -1,0 +1,20 @@
+out_dir: out/smoke/midtrain
+model: configs/model/smoke.yaml
+init_from: out/smoke/pretrain/ckpt.pt
+data_dir: data/smoke
+mixture: {finemath: 0.8, fineweb_edu: 0.2}
+seq_len: 128
+micro_batch_size: 4
+grad_accum: 2
+total_tokens: 20480
+lr: 1.0e-3
+warmup_steps: 0
+decay_start_frac: 0.0
+eval_interval: 10
+eval_batches: 2
+save_interval: 10
+sample_at_eval: false
+tokenizer: Qwen/Qwen3.5-0.8B
+compile: false
+device: cpu
+loss_chunk: 256

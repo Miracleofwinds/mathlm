@@ -1,0 +1,32 @@
+# Small retraining arms on one A100: 512x12 models, 1B tokens each, anneal over the last 20% so final losses are comparable.
+# 16 x 1024 x 4 = 65,536 tokens per step, as in pretrain_100m.yaml. The model comes from --set model=..., see scripts/nscc_arms.sh.
+out_dir: out/arm
+model: configs/model/arm_key16.yaml
+model_overrides: {precision: fla_fused}
+init_from: scratch
+auto_resume: true
+data_dir: data/pretrain
+mixture: {fineweb_edu: 0.75, finemath: 0.25}
+seq_len: 1024
+micro_batch_size: 16
+grad_accum: 4
+total_tokens: 1.0e9
+lr: 2.0e-3
+min_lr_ratio: 0.1
+warmup_steps: 300
+decay_start_frac: 0.8
+decay_type: 1-sqrt
+weight_decay: 0.1
+grad_clip: 1.0
+log_interval: 20
+eval_interval: 500
+eval_batches: 20
+save_interval: 500
+sample_at_eval: false
+tokenizer: tokenizer/qwen38-math96k
+export_hf: false
+compile: false
+device: auto
+dtype: auto
+loss_chunk: 1024
+seed: 0

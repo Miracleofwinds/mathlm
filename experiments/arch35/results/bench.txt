@@ -1,0 +1,83 @@
+device cuda, torch 2.15.0+cu132, cuda build 13.2
+gpu NVIDIA GeForce RTX 5070 Ti, 15.9 GiB, capped at 14.3 GiB so nothing pages to system RAM
+flash-linear-attention installed: False , causal-conv1d installed: False
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+kernel check, in place removed, triangular solve: max diff of output 0.00e+00, state 0.00e+00, gradient 1.19e-07 (output rms 0.029, gradient rms 0.010)
+kernel check, in place removed, matmul solve: max diff of output 2.98e-08, state 1.19e-07, gradient 4.77e-07 (output rms 0.029, gradient rms 0.010)
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+conv check, shift conv against F.conv1d: max diff 9.54e-07
+
+--- one kind of block only, 4 layers, tiny vocab: cost of the mixer plus the MLP ---
+linear attention (stock kernel, stock conv)                    body   86.2M B=16  T=512       29582 tokens/s  peak  9.02 GiB      8.5 us/token/layer
+linear attention (stock kernel, stock conv)                    body   86.2M B=8   T=1024      24752 tokens/s  peak  9.02 GiB     10.1 us/token/layer
+linear attention (stock kernel, stock conv)                    body   86.2M B=4   T=2048      18685 tokens/s  peak  9.01 GiB     13.4 us/token/layer
+linear attention (lean kernel, shift conv)                     B=16 T=512 does not fit under the cap, halving
+linear attention (lean kernel, shift conv)                     body   86.2M B=8   T=512       21165 tokens/s  peak  8.56 GiB     11.8 us/token/layer
+linear attention (lean kernel, shift conv)                     B=8 T=1024 does not fit under the cap, halving
+linear attention (lean kernel, shift conv)                     body   86.2M B=4   T=1024      20195 tokens/s  peak  8.57 GiB     12.4 us/token/layer
+linear attention (lean kernel, shift conv)                     B=4 T=2048 does not fit under the cap, halving
+linear attention (lean kernel, shift conv)                     body   86.2M B=2   T=2048      18484 tokens/s  peak  8.58 GiB     13.5 us/token/layer
+full attention (stock 8 heads, D=256)                          body   73.4M B=16  T=512       89081 tokens/s  peak  4.21 GiB      2.8 us/token/layer
+full attention (stock 8 heads, D=256)                          body   73.4M B=8   T=1024      86076 tokens/s  peak  4.21 GiB      2.9 us/token/layer
+full attention (stock 8 heads, D=256)                          body   73.4M B=4   T=2048      80600 tokens/s  peak  4.21 GiB      3.1 us/token/layer
+full attention, Qwen3 shape (16 heads, D=64, kv=4)             body   58.7M B=8   T=1024     119377 tokens/s  peak  3.36 GiB      2.1 us/token/layer
+
+--- what makes linear attention slow: same model, same T ---
+stock kernel, shift conv                                       body   86.2M B=8   T=1024      20039 tokens/s  peak 12.02 GiB     12.5 us/token/layer
+lean kernel, stock conv                                        body   86.2M B=8   T=1024      27630 tokens/s  peak 13.02 GiB      9.0 us/token/layer
+in-place writes removed, triangular solve kept, shift conv     body   86.2M B=8   T=1024      25669 tokens/s  peak 12.98 GiB      9.7 us/token/layer
+no conv at all (kernel 1), lean kernel                         body   86.1M B=8   T=1024      29317 tokens/s  peak 13.73 GiB      8.5 us/token/layer
+forward only, stock kernel, stock conv                         body   86.2M B=8   T=1024     111636 tokens/s  peak  1.44 GiB      2.2 us/token/layer
+forward only, lean kernel, shift conv                          body   86.2M B=8   T=1024      68593 tokens/s  peak  1.65 GiB      3.6 us/token/layer
+lean kernel, shift conv, chunk 16 (default 64)                 B=8 T=1024 does not fit under the cap, halving
+lean kernel, shift conv, chunk 16 (default 64)                 body   86.2M B=4   T=1024      18638 tokens/s  peak  8.59 GiB     13.4 us/token/layer
+lean kernel, shift conv, chunk 32 (default 64)                 B=8 T=1024 does not fit under the cap, halving
+lean kernel, shift conv, chunk 32 (default 64)                 body   86.2M B=4   T=1024      21421 tokens/s  peak  8.42 GiB     11.7 us/token/layer
+lean kernel, shift conv, chunk 128 (default 64)                B=8 T=1024 does not fit under the cap, halving
+lean kernel, shift conv, chunk 128 (default 64)                body   86.2M B=4   T=1024      15494 tokens/s  peak  8.99 GiB     16.1 us/token/layer
+
+--- memory shape, lean kernel, shift conv ---
+key dims 1/2                                                   body   77.8M B=8   T=1024      28952 tokens/s  peak 12.21 GiB      8.6 us/token/layer
+key dims 1/4                                                   body   73.6M B=8   T=1024      33133 tokens/s  peak 10.23 GiB      7.5 us/token/layer
+value dims 1/2                                                 body   73.6M B=8   T=1024      26524 tokens/s  peak 13.22 GiB      9.4 us/token/layer
+8 key heads x 16 value heads                                   B=8 T=1024 does not fit under the cap, halving
+8 key heads x 16 value heads                                   body   77.8M B=4   T=1024      22284 tokens/s  peak  7.84 GiB     11.2 us/token/layer
+no bf16 autocast                                               B=8 T=1024 does not fit under the cap, halving
+no bf16 autocast                                               body   86.2M B=4   T=1024      15596 tokens/s  peak  9.06 GiB     16.0 us/token/layer
+TF32 matmul in the fp32 kernel                                 B=8 T=1024 does not fit under the cap, halving
+TF32 matmul in the fp32 kernel                                 body   86.2M B=4   T=1024      20184 tokens/s  peak  8.57 GiB     12.4 us/token/layer
+
+--- softmax width: one full-attention layer, same stream ---
+1 full-attention layer, vocab 248320                           B=4 T=1024 does not fit under the cap, halving
+1 full-attention layer, vocab 248320                           body   18.4M B=2   T=1024      26593 tokens/s  peak  9.45 GiB
+1 full-attention layer, vocab 101760                           body   18.4M B=4   T=1024      66477 tokens/s  peak  6.68 GiB
+1 full-attention layer, vocab 20000                            body   18.4M B=4   T=1024     187544 tokens/s  peak  1.84 GiB
+
+--- whole models, one optimizer step per line includes Adam ---
+0.8B shape 1024x24, 3:1, vocab 248320, stock kernel            B=2 T=1024 does not fit under the cap, halving
+0.8B shape 1024x24, 3:1, vocab 248320, stock kernel            B=1 T=1024 does not fit under the cap, halving
+0.8B shape 1024x24, 3:1, vocab 248320, lean kernel, shift conv B=2 T=1024 does not fit under the cap, halving
+0.8B shape 1024x24, 3:1, vocab 248320, lean kernel, shift conv B=1 T=1024 does not fit under the cap, halving
+0.8B shape 1024x24, 3:1, vocab 20000, stock kernel             B=4 T=1024 does not fit under the cap, halving
+0.8B shape 1024x24, 3:1, vocab 20000, stock kernel             B=2 T=1024 does not fit under the cap, halving
+0.8B shape 1024x24, 3:1, vocab 20000, stock kernel             body  498.1M B=1   T=1024       3020 tokens/s  peak 11.91 GiB
+0.8B shape 1024x24, 3:1, vocab 20000, lean kernel, shift conv  B=4 T=1024 does not fit under the cap, halving
+0.8B shape 1024x24, 3:1, vocab 20000, lean kernel, shift conv  B=2 T=1024 does not fit under the cap, halving
+0.8B shape 1024x24, 3:1, vocab 20000, lean kernel, shift conv  B=1 T=1024 does not fit under the cap, halving
+0.8B shape 1024x24, all full attention, vocab 20000            B=4 T=1024 does not fit under the cap, halving
+0.8B shape 1024x24, all full attention, vocab 20000            body  440.5M B=2   T=1024      13781 tokens/s  peak 11.02 GiB
+768x16, 3:1, ffn 2688, vocab 20000, lean kernel, shift conv    B=8 T=1024 does not fit under the cap, halving
+768x16, 3:1, ffn 2688, vocab 20000, lean kernel, shift conv    B=4 T=1024 does not fit under the cap, halving
+768x16, 3:1, ffn 2688, vocab 20000, lean kernel, shift conv    body  186.9M B=2   T=1024       4823 tokens/s  peak 12.06 GiB
+512x12, 3:1, ffn 1792, 4 heads, vocab 20000, stock kernel      B=16 T=1024 does not fit under the cap, halving
+512x12, 3:1, ffn 1792, 4 heads, vocab 20000, stock kernel      body   63.2M B=8   T=1024      22042 tokens/s  peak 13.11 GiB
+512x12, 3:1, ffn 1792, 4 heads, vocab 20000, lean kernel, shift conv B=16 T=1024 does not fit under the cap, halving
+512x12, 3:1, ffn 1792, 4 heads, vocab 20000, lean kernel, shift conv B=8 T=1024 does not fit under the cap, halving
+512x12, 3:1, ffn 1792, 4 heads, vocab 20000, lean kernel, shift conv body   63.2M B=4   T=1024      12763 tokens/s  peak 10.96 GiB
+512x12, all full attention, ffn 1792, 4 heads, vocab 20000     B=16 T=1024 does not fit under the cap, halving
+512x12, all full attention, ffn 1792, 4 heads, vocab 20000     body   58.2M B=8   T=1024      70032 tokens/s  peak  7.57 GiB
+512x12, 3:1, ffn 1792, 4 heads, vocab 248320, lean kernel, shift conv B=16 T=1024 does not fit under the cap, halving
+512x12, 3:1, ffn 1792, 4 heads, vocab 248320, lean kernel, shift conv B=8 T=1024 does not fit under the cap, halving
+512x12, 3:1, ffn 1792, 4 heads, vocab 248320, lean kernel, shift conv B=4 T=1024 does not fit under the cap, halving
+512x12, 3:1, ffn 1792, 4 heads, vocab 248320, lean kernel, shift conv body   63.2M B=2   T=1024       5975 tokens/s  peak 12.73 GiB
+done

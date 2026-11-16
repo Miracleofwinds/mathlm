@@ -1,0 +1,24 @@
+# The fix set's arm "all" (README, "纠错集"): arm "self" (configs/sft_fix_self_545m.yaml) plus the teacher's (Qwen3.5-4B)
+# right solutions to the problems the student answered wrong greedily and in all 4 samples. Same recipe, same start.
+out_dir: out/fix_545m/sft_all
+model: out/rl_b1g_545m/hf
+train_jsonl: out/fix_545m/sft_all.jsonl
+val_jsonl: out/fix_545m/val_all.jsonl
+epochs: 2
+max_len: 4096
+rows_per_step: 64
+micro_batch_tokens: 24576
+lr: 2.0e-5
+min_lr_ratio: 0.1
+warmup_frac: 0.03
+weight_decay: 0.0
+grad_clip: 1.0
+log_interval: 10
+eval_interval: 100
+save_interval: 0
+loss_chunk: 1024
+loss_fused: true
+device: auto
+dtype: auto
+seed: 0
+wandb: false

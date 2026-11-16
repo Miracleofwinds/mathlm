@@ -1,0 +1,47 @@
+# Second midtrain of the main student: 80% of the tokens are Qwen3.5-4B's solutions to 408k problems (corpus_4b), written in the chat format
+# of SFT and evaluation, 17% are FineMath as a replay of pretraining, and 3% the textbook pool. corpus_4b comes from
+# python -m mathlm.data.build_corpus_pool: 1,092,146 solutions that are correct and not cut at 1,024 tokens, up to 3 per problem, in random
+# order, 680.9M tokens; its val.bin holds one solution each of 2,000 problems that are not in train. 1.7023B tokens read corpus_4b twice,
+# the textbook pool 2.7 more times (it was read about 4 times before and had stopped improving), and 289M tokens of FineMath.
+# It starts from the first midtrain with its Adam moments. That run ended at lr 8e-6, so the lr warms up over 100 steps to 1e-4, then
+# decays 1-sqrt to 1e-5: halfway it is at 37% of the peak, so the second pass over the solutions is the low-lr one. The lr times the
+# steps comes to 8.5 times the first midtrain's. fineweb_edu has weight 0: it is only evaluated.
+# pretrain.py reads windows of 4096 tokens, about 6.5 solutions each: a window border cuts a solution (about 8% of the tokens follow a
+# problem the model does not see), and a solution sees the unrelated ones before it. Rising val/corpus_4b in the second pass means
+# the model is memorising the train problems; accuracy on unseen problems is the pool's dev split in the eval below.
+# On 4 A100s: PROJECT=<id> GPUS=4 HOURS=6 CONFIG=configs/midtrain2_545m.yaml bash scripts/nscc_train.sh, about 4.1 hours and 1,100 SU at
+# the first midtrain's 116k tokens/s (estimated). The first midtrain ran with HOURS=25, which goes to glong. Only the time used is charged.
+# Then the eval, in chat mode like the SFT runs: see scripts/nscc_eval.pbs.
+out_dir: out/midtrain2_545m
+model: configs/model/hybrid545m.yaml
+model_overrides: {precision: fla_fused}
+init_from: out/midtrain_545m/ckpt.pt
+load_optimizer: true
+auto_resume: true
+data_dir: data/pretrain_full
+mixture: {corpus_4b: 0.80, finemath: 0.17, textbook_clean: 0.03, fineweb_edu: 0.0}
+seq_len: 4096
+micro_batch_size: 3
+tokens_per_step: 196608
+total_tokens: 1.7023e9          # 2 x 680,908,971 / 0.80: 8,659 steps
+lr: 1.0e-4
+min_lr_ratio: 0.1
+warmup_steps: 100
+decay_start_frac: 0.0116        # the decay starts where the warmup ends, at step 100
+decay_type: 1-sqrt
+weight_decay: 0.1
+grad_clip: 1.0
+log_interval: 10
+eval_interval: 250
+eval_batches: 20
+save_interval: 500
+sample_at_eval: true
+tokenizer: tokenizer/qwen38-math96k
+export_hf: true
+compile: false
+device: auto
+dtype: auto
+loss_chunk: 1024
+loss_fused: true
+seed: 2
+wandb: false

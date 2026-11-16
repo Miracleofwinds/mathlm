@@ -1,0 +1,13 @@
+out_dir: out/smoke/sft
+model: out/smoke/midtrain/hf
+train_jsonl: data/smoke/sft_train.jsonl
+val_jsonl: data/smoke/sft_val.jsonl
+epochs: 1
+max_len: 256
+micro_batch_size: 4
+grad_accum: 1
+lr: 1.0e-4
+eval_interval: 2
+eval_rows: 4
+loss_chunk: 256
+device: cpu

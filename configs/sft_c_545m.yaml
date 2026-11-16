@@ -1,0 +1,27 @@
+# SFT-C of the main student: SFT-M's GSM8K and MATH references (with the boxed instruction) plus the release's SFT rows, 24,199
+# single turns and 3,633 tutoring dialogues trained whole, as they are and with no instruction (data/sft_c, from
+# python -m mathlm.data.build_sft_data). Same recipe, start and val file as configs/sft_m_545m.yaml.
+# 42,303 rows, about 42.6M tokens an epoch, 1,343 steps: about an hour on one 40 GB A100 (scripts/colab_sft.sh on Colab).
+# The longest dialogue is 3,604 tokens, under max_len.
+out_dir: out/sft_c_545m
+model: out/midtrain_545m/hf
+train_jsonl: data/sft_c/train.jsonl
+val_jsonl: data/sft_c/val.jsonl
+epochs: 2
+max_len: 4096
+rows_per_step: 63
+micro_batch_tokens: 12288       # padded tokens per micro-batch: pretraining's 3 x 4096 fits a 40 GB A100; use 6144 on a 24 GB L4
+lr: 4.0e-5
+min_lr_ratio: 0.1
+warmup_frac: 0.03
+weight_decay: 0.0
+grad_clip: 1.0
+log_interval: 10
+eval_interval: 200
+save_interval: 200
+loss_chunk: 1024
+loss_fused: true
+device: auto
+dtype: auto
+seed: 0
+wandb: false

@@ -1,0 +1,30 @@
+# Step 1 of offline distillation from Qwen3.5-4B (python -m mathlm.train.kd): forward KL on the teacher's own solutions. The
+# student starts from the second midtrain, in effect SFT at scale (80% of its 1.7B tokens were the 4B's solutions, as hard
+# labels); here it learns the teacher's whole next-token distribution on the stage1 solutions: the top-20 and the rest at
+# every token, from score_teacher (90,226 rows, 48.7M positions, 0.2% of them hard labels). Step 2,
+# configs/kd_rkl_545m.yaml, is its control: the same start and recipe, on the student's own samples with reverse KL.
+# One epoch at SFT-M's recipe: 1,433 steps of 63 rows, 70 minutes on one 40 GB A100 (2026-11-11), then 32 for the eval.
+out_dir: out/kd_fkl_545m
+model: out/midtrain2_545m/hf
+targets_dir: data/stage1/qwen35_4b/scores/train
+val_targets: teacher=data/stage1/qwen35_4b/scores/dev     # add student=DIR once the student's own dev samples are scored
+loss: fkl
+logp_floor: -30.0
+epochs: 1
+max_len: 4096
+rows_per_step: 63
+micro_batch_tokens: 12288       # padded tokens per micro-batch, as SFT on a 40 GB A100
+lr: 4.0e-5
+min_lr_ratio: 0.1
+warmup_frac: 0.03
+weight_decay: 0.0
+grad_clip: 1.0
+log_interval: 10
+eval_interval: 100
+eval_rows: 1000
+save_interval: 200
+loss_chunk: 1024
+device: auto
+dtype: auto
+seed: 0
+wandb: false

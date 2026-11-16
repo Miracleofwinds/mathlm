@@ -1,0 +1,26 @@
+# The fix set's arm "self" (README, "纠错集"): SFT of B1's guided arm at step 500 on its own greedy failures answered right
+# by itself (a sample at temperature 1, or a continuation after a loop, whose prefix carries no loss), with as many of the
+# problems it got right (replay). Rows from python -m mathlm.data.fixset configs/fix_545m.yaml; arm "all"
+# (configs/sft_fix_all_545m.yaml) is the same recipe with the teacher's solutions to the problems it cannot answer added.
+out_dir: out/fix_545m/sft_self
+model: out/rl_b1g_545m/hf
+train_jsonl: out/fix_545m/sft_self.jsonl
+val_jsonl: out/fix_545m/val_self.jsonl
+epochs: 2
+max_len: 4096
+rows_per_step: 64
+micro_batch_tokens: 24576       # padded tokens per micro-batch on a 96 GB G4 (SFT-M used 12,288 on a 40 GB A100)
+lr: 2.0e-5                      # half SFT-M's: the start is a trained model, and replay holds it near where it was
+min_lr_ratio: 0.1
+warmup_frac: 0.03
+weight_decay: 0.0
+grad_clip: 1.0
+log_interval: 10
+eval_interval: 100
+save_interval: 0
+loss_chunk: 1024
+loss_fused: true
+device: auto
+dtype: auto
+seed: 0
+wandb: false

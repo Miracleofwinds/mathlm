@@ -1,0 +1,31 @@
+#!/bin/bash
+# Evaluate an HF checkpoint on one A100 with mathlm/eval/run_eval.py: GSM8K and MATH-500 in base mode with 4 examples, then the
+# per-token NLL of the answers in data/eval/sft_val.jsonl (the release's sft/val.jsonl; its 989 single-turn rows). Submit from the
+# repo root; results go to results/<TAG>/ and one line per task to results/summary.jsonl:
+#   qsub -P <project-id> -v MODEL=out/pretrain_545m/hf,TAG=pretrain_545m scripts/nscc_eval.pbs
+# A model trained on the chat format is evaluated as the SFT runs were on Colab: MODE=chat with up to MAX_NEW=1536 new tokens. PROBLEMS
+# adds a jsonl of problems as one more set, which runs last; data/pool/dev.jsonl is the pool's 5,000 held-out problems:
+#   qsub -P <project-id> -v MODEL=out/midtrain2_545m/hf,TAG=midtrain2_545m,MODE=chat,MAX_NEW=1536,BATCH=128,PROBLEMS=data/pool/dev.jsonl scripts/nscc_eval.pbs
+# That one is estimated at 70 to 90 minutes from the SFT evals on Colab (72 s for a batch of 64), not measured here; the test sets come
+# first, so a job that runs out of time loses only the dev set.
+# Compute nodes have no internet, so download the eval sets once on the login node first, into the HF cache the job reads:
+#   HF_HOME=../hf python -c "from mathlm.data.problem_sets import load_problems as L; [L(*a) for a in [('gsm8k', 'test'), ('gsm8k', 'train', 4), ('math500', 'test'), ('math', 'train', 4)]]"
+# Under 2 hours of walltime the normal queue routes to gdev, which starts sooner than g1. One GPU runs fine there (only 4-GPU jobs end at
+# launch, 2026-11-06); gdev allows 2 running jobs per user. A base-mode eval takes about 20 minutes, and only the time used is charged.
+#PBS -N mathlm_eval
+#PBS -q normal
+#PBS -l select=1:ncpus=16:ngpus=1:mem=110gb
+#PBS -l walltime=01:55:00
+#PBS -j oe
+module load python/3.11.7-gcc11     # the Python the venv was built with, see scripts/nscc_setup.sh
+set -euo pipefail
+cd "$PBS_O_WORKDIR"
+MATHLM_HOME=${MATHLM_HOME:-$(dirname "$PBS_O_WORKDIR")}
+source "$MATHLM_HOME/venv/bin/activate"
+export HF_HOME="$MATHLM_HOME/hf" HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+MODEL=${MODEL:?set MODEL to an HF directory, for example out/pretrain_545m/hf}
+TAG=${TAG:-$(basename "$(dirname "$MODEL")")}
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+python scripts/require_gpu.py || exit 1
+python -m mathlm.eval.run_eval --model "$MODEL" --tag "$TAG" --tasks gsm8k math500 ${PROBLEMS:+--problems "$PROBLEMS"} \
+    --mode "${MODE:-base}" --shots 4 --batch-size "${BATCH:-32}" --max-new-tokens "${MAX_NEW:-512}" --nll data/eval/sft_val.jsonl

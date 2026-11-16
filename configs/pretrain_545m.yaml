@@ -1,0 +1,38 @@
+# The main student on the fla_fused kernel, on 4 A100s: PROJECT=<id> GPUS=4 HOURS=32 CONFIG=configs/pretrain_545m.yaml bash scripts/nscc_train.sh. On 2: GPUS=2 HOURS=56.
+# Every training token in the release once, 10.76B from scripts/build_pretrain_full.sh. The mixture is each pool's share of the tokens, so they all run out together.
+# There is no separate midtrain: the last 20% decays lr from 8e-4 to 8e-5. A checkpoint can still start another anneal, with decay_start_frac 0.
+# 3 x 4096 tokens per GPU. tokens_per_step gives grad_accum 16, 8 or 4 on 1, 2 or 4 GPUs, so the schedule is the same on each and a run can move between them.
+# Measured 2026-11-06 with the data already read: four A100s 116,497 tokens/s on the full data, two 58,232 on 2.1B tokens; 30.25 GiB each, 32.35 GiB on a resume's first step (4 A100s at 3 x 4096, 2026-11-07).
+# 6 x 2048 is the same 12,288 tokens and memory and 3.7% faster, but SFT samples run to 3,604 tokens. A larger batch gains no speed (5 and 6 x 2048 are equal) and would not leave room for a resume.
+out_dir: out/pretrain_545m
+model: configs/model/hybrid545m.yaml
+model_overrides: {precision: fla_fused}
+init_from: scratch
+auto_resume: true
+data_dir: data/pretrain_full
+mixture: {finemath: 0.9424, fineweb_edu: 0.0558, textbook: 0.0018}
+seq_len: 4096
+micro_batch_size: 3
+tokens_per_step: 196608
+total_tokens: 1.076e10
+lr: 8.0e-4
+min_lr_ratio: 0.1
+warmup_steps: 300
+decay_start_frac: 0.8
+decay_type: 1-sqrt
+weight_decay: 0.1
+grad_clip: 1.0
+log_interval: 50
+eval_interval: 500
+eval_batches: 20
+save_interval: 500
+sample_at_eval: true
+tokenizer: tokenizer/qwen38-math96k
+export_hf: true
+compile: false
+device: auto
+dtype: auto
+loss_chunk: 1024
+loss_fused: true
+seed: 0
+wandb: false

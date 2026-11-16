@@ -1,0 +1,34 @@
+# B0, the guidance pilot (README, "RL"; mathlm/train/guide_pilot.py): on 500 problems the RL student (the step-125 export of
+# configs/rl_prm2_545m.yaml) gets all 8 answers wrong, can it use Qwen3.5-9B's guidance? The 9B (fp8) finds the first wrong
+# step with thinking and writes what is wrong, a hint and the step rewritten, or rewrites the step the judge doubted without
+# thinking; the student answers again 8 times in each of 9 conditions (F, R, Rj, C, Cf, H1, H1r, H2, H2w), then once more
+# from a second rewrite where all C answers stay wrong. Nothing is trained. One Colab G4, by scripts/colab_guide_start.py,
+# about an hour.
+out_dir: out/guide_b0
+student: out/rl_prm2_545m/hf
+guide: Qwen/Qwen3.5-9B
+guide_config: fp8_s16
+judge: Qwen/Qwen3.5-9B
+problems: data/pool/stage2.jsonl
+order_seed: 1                # the RL run's order; it used the first 4,000 problems, these are the last 1,200
+n_problems: 1200
+first_samples: 8
+n_pick: 500
+retries: 8
+max_new_tokens: 2048
+max_prompt_tokens: 512
+student_max_len: 4096
+student_gpu_mem: 0.85
+guide_gpu_mem: 0.85
+guide_max_len: 16384
+think_tokens: 8192
+fast_tokens: 1024
+think_temperature: 0.6
+think_top_p: 0.95
+fast_temperature: 0.7
+fast_top_p: 0.8
+top_k: 20
+judge_threshold: 0.5
+max_steps: 24
+grade_workers: 16
+seed: 0

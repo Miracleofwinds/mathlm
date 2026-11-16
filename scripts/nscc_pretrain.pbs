@@ -1,0 +1,46 @@
+#!/bin/bash
+# Pretrain / midtrain on NSCC, one or several GPUs on one node. Your project id is listed by `myprojects`. Submit from the repo root,
+# with scripts/nscc_train.sh for 1, 2 or 4 GPUs (it keeps NGPUS and the requested resources in step), or for one GPU directly:
+#   qsub -P <project-id> -v CONFIG=configs/midtrain_100m.yaml scripts/nscc_pretrain.pbs
+# If the walltime runs out, submit the same job again: auto_resume continues from the last checkpoint
+# (save_interval=500 steps, a few minutes of work). Scratch is purged after a period of inactivity, so
+# copy finished checkpoints somewhere permanent.
+#PBS -N mathlm_pretrain
+#PBS -q normal
+#PBS -l select=1:ncpus=16:ngpus=1:mem=110gb
+#PBS -l walltime=08:00:00
+#PBS -j oe
+module load python/3.11.7-gcc11     # the Python the venv was built with, see scripts/nscc_setup.sh
+set -euo pipefail
+cd "$PBS_O_WORKDIR"
+MATHLM_HOME=${MATHLM_HOME:-$(dirname "$PBS_O_WORKDIR")}     # the venv and HF cache sit next to the repo, see scripts/nscc_setup.sh
+source "$MATHLM_HOME/venv/bin/activate"
+export HF_HOME="$MATHLM_HOME/hf" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+CONFIG=${CONFIG:-configs/pretrain_100m.yaml}
+export NGPUS=${NGPUS:-1}
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+python scripts/require_gpu.py || exit 1
+# Train from a copy in the node's memory, because scratch does not keep the data cached. On the main run data_ms went from 0.3 to 46-201 ms within 16-30 minutes
+# of the pre-read and followed scratch's load from then on, which cost 15-39% of the speed on 4 A100s (2026-11-07). A pool's order depends on its directory's
+# name and not on where it sits, so a run can resume on the copy. If the copy fails, training reads from scratch as before.
+MEMORY_DIR=/dev/shm/mathlm_$PBS_JOBID
+trap 'rm -rf "$MEMORY_DIR"' EXIT
+trap 'exit 143' TERM        # also clean up after qdel or the walltime, which send SIGTERM first
+DATA_DIR=$(awk '$1 == "data_dir:" {print $2}' "$CONFIG")
+if [ -d "$DATA_DIR" ]; then
+    SECONDS=0
+    if mkdir -p "$MEMORY_DIR" && cp -RL "$DATA_DIR" "$MEMORY_DIR/"; then
+        echo "data in memory: $(du -sh "$MEMORY_DIR" | cut -f1) copied in $SECONDS s to $MEMORY_DIR"
+        EXTRA="--set data_dir=$MEMORY_DIR/$(basename "$DATA_DIR") --set preread_data=false ${EXTRA:-}"
+    else
+        echo "warning: could not copy $DATA_DIR to $MEMORY_DIR, training reads it from scratch" >&2
+        rm -rf "$MEMORY_DIR"
+    fi
+fi
+if [ "$NGPUS" -gt 1 ]; then
+    # shellcheck disable=SC2086
+    torchrun --standalone --nproc_per_node="$NGPUS" -m mathlm.train.pretrain "$CONFIG" --set auto_resume=true ${EXTRA:-}
+else
+    # shellcheck disable=SC2086
+    python -m mathlm.train.pretrain "$CONFIG" --set auto_resume=true ${EXTRA:-}
+fi

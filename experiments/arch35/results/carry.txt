@@ -1,0 +1,39 @@
+
+Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]
+Loading weights:  20%|██        | 64/320 [00:00<00:00, 633.66it/s]
+Loading weights:  40%|████      | 128/320 [00:00<00:00, 619.24it/s]
+Loading weights:  59%|█████▉    | 190/320 [00:00<00:00, 616.81it/s]
+Loading weights:  79%|███████▉  | 252/320 [00:00<00:00, 591.49it/s]
+Loading weights:  98%|█████████▊| 312/320 [00:00<00:00, 578.37it/s]
+Loading weights: 100%|██████████| 320/320 [00:00<00:00, 605.45it/s]
+device cuda, torch 2.15.0+cu132, model Qwen/Qwen3.5-0.8B
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+Place value: 4049 digits inside numbers of 2+ digits, classes [1391, 1391, 400, 192, 675], majority 0.344
+layer (stream entering it) | accuracy of a linear read of 'index in the number'
+    1 | 0.579
+    2 | 0.942
+    3 | 1.000
+    4 | 1.000
+    5 | 0.998
+    7 | 0.991
+    9 | 0.991
+   13 | 0.981
+   17 | 0.976
+   21 | 0.959
+   24 | 0.938
+
+Carry: 3000 digits of 3-digit sums, carry share 0.472, model's own next-digit accuracy 0.796
+layer (stream entering it) | accuracy of a linear read of 'carry into the next digit'
+    1 | 0.538
+    4 | 0.875
+    8 | 0.860
+   12 | 0.850
+   14 | 0.852
+   16 | 0.865
+   18 | 0.958
+   20 | 0.953
+   22 | 0.990
+   23 | 0.983
+   24 | 0.985
+done

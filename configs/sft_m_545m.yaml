@@ -1,0 +1,26 @@
+# SFT-M of the main student: GSM8K and MATH train reference solutions only, with the boxed instruction (data/sft_m, from
+# python -m mathlm.data.build_sft_data). SFT-C (configs/sft_c_545m.yaml) adds the release's tutoring data, with the same recipe from
+# the same start, and both share one val file, so the pair shows what that data adds or costs. Both start from the midtrain.
+# 14,471 rows, about 3.75M tokens an epoch, 460 steps: about 10 minutes on one 40 GB A100 (scripts/colab_sft.sh on Colab).
+out_dir: out/sft_m_545m
+model: out/midtrain_545m/hf
+train_jsonl: data/sft_m/train.jsonl
+val_jsonl: data/sft_m/val.jsonl
+epochs: 2
+max_len: 4096
+rows_per_step: 63
+micro_batch_tokens: 12288       # padded tokens per micro-batch: pretraining's 3 x 4096 fits a 40 GB A100; use 6144 on a 24 GB L4
+lr: 4.0e-5
+min_lr_ratio: 0.1
+warmup_frac: 0.03
+weight_decay: 0.0
+grad_clip: 1.0
+log_interval: 10
+eval_interval: 100
+save_interval: 0
+loss_chunk: 1024
+loss_fused: true
+device: auto
+dtype: auto
+seed: 0
+wandb: false

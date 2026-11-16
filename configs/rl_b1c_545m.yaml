@@ -1,0 +1,52 @@
+# B1, the control arm (README, "B1"): configs/rl_b1g_545m.yaml with one change. A group whose 8 answers are all wrong gets
+# the same number of extra answers, but the student answers the problem again: 4, then 4 more if those are all wrong, each
+# set with its own mean as the baseline, as the guided arm's continuations. No 9B rewrites, no SFT. Whatever the guided arm
+# gains over this one comes from the 9B's corrected steps, not from sampling the hard problems more. One Colab G4, about
+# 10 h.
+out_dir: out/rl_b1c_545m
+model: out/rl_prm2_545m/hf             # the step-125 export
+problems: data/pool/stage2.jsonl
+skip_problems: 5000                    # the 6-hour run took about the first 4,750 of this order; B0 held out the last 1,200
+dev: data/pool/dev.jsonl
+dev_rows: 500
+steps: 2000                            # an upper bound: max_hours ends the run first
+max_hours: 9.0
+prompts_per_step: 32
+samples_per_prompt: 8
+temperature: 1.0
+max_new_tokens: 2048
+max_prompt_tokens: 512
+lr: 3.0e-6
+warmup_steps: 10
+weight_decay: 0.0
+grad_clip: 1.0
+micro_batch_tokens: 12288
+norm_tokens: 1024
+tis_cap: 2.0
+reward_invalid: -0.2
+judge: Qwen/Qwen3.5-9B
+judge_mode: first_error
+judge_threshold: 0.5
+judge_invalid: true
+right_flag_mode: steps
+flag_step_penalty: 0.1
+error_penalty: 0.1
+judge_batch_tokens: 32768
+max_steps_judged: 24
+vllm_gpu_mem: 0.15                     # as in the guided arm, though no 9B server runs here
+vllm_max_seqs: 512
+vllm_eager: false                      # CUDA graphs: sampling about 3x faster; check_sync and stop_lp_diff guard the weights
+eval_interval: 25
+save_interval: 25
+sample_interval: 25
+stop_acc_drop: 0.03
+stop_acc_evals: 2                      # two evaluations in a row: the same model's dev-500 results differ on ~33 problems
+stop_loop_factor: 2.0
+stop_min_nll: 0.0                      # step 125 starts near 0.44, under the 6-hour run's 0.4 line soon
+stop_nll_frac: 0.6
+stop_lp_diff: 0.1                      # 8x the 6-hour run's 0.012
+extra_mode: fresh
+extra_samples: 4
+extra_rounds: 2
+grade_workers: 16
+seed: 1                                # the 6-hour run's order

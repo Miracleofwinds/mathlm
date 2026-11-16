@@ -1,0 +1,15 @@
+# Small retraining arm: arm_key16 with half the layers full attention instead of a quarter.
+arch: qwen3_5
+vocab_size: 101760
+hidden_size: 512
+intermediate_size: 1792
+num_hidden_layers: 12
+num_attention_heads: 4
+num_key_value_heads: 2
+head_dim: 256
+linear_num_key_heads: 16
+linear_num_value_heads: 16
+linear_key_head_dim: 16
+linear_value_head_dim: 64
+precision: bf16
+layer_types: [linear_attention, full_attention, linear_attention, full_attention, linear_attention, full_attention, linear_attention, full_attention, linear_attention, full_attention, linear_attention, full_attention]

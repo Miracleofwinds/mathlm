@@ -1,0 +1,34 @@
+#!/bin/bash
+# Real speed and memory on one A100, before spending quota on training: the main model and a small arm, with each kernel.
+# Under 2 hours in the normal queue goes to gdev. Costs at most 64 SU per hour of walltime, usually well under an hour.
+#   qsub -P <project-id> scripts/nscc_probe.pbs
+# When it ends:
+#   python scripts/summarize_runs.py 'out/probe/*'
+#PBS -N mathlm_probe
+#PBS -q normal
+#PBS -l select=1:ncpus=16:ngpus=1:mem=110gb
+#PBS -l walltime=01:00:00
+#PBS -j oe
+module load python/3.11.7-gcc11     # the Python the venv was built with, see scripts/nscc_setup.sh
+set -uo pipefail
+cd "$PBS_O_WORKDIR"
+MATHLM_HOME=${MATHLM_HOME:-$(dirname "$PBS_O_WORKDIR")}     # the venv and HF cache sit next to the repo, see scripts/nscc_setup.sh
+source "$MATHLM_HOME/venv/bin/activate"
+export HF_HOME="$MATHLM_HOME/hf" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+python scripts/require_gpu.py || exit 1
+rm -rf out/probe     # log.jsonl appends, so an earlier probe's rows would mix into this one's speeds
+run() {     # name model precision batch
+    python -m mathlm.train.pretrain configs/arms/pretrain.yaml --set "model=configs/model/$2.yaml" \
+        --set "model_overrides={\"precision\":\"$3\"}" --set "micro_batch_size=$4" --set "out_dir=out/probe/$1" \
+        --set grad_accum=1 --set stop_after_steps=30 --set log_interval=2 --set warmup_steps=5 --set auto_resume=false \
+        --set eval_interval=0 --set save_interval=0
+}
+for precision in bf16 fp32 fla; do
+    for batch in 8 6 4 2; do
+        run "main_${precision}_b${batch}" hybrid545m "$precision" "$batch" && break
+        echo "main model, $precision, batch $batch failed"
+    done
+    run "arm_${precision}_b16" arm_key16 "$precision" 16 || echo "small arm, $precision failed"
+done
+python scripts/summarize_runs.py 'out/probe/*'
